@@ -10,14 +10,17 @@ This is a portfolio project. Its owner has to understand every part of it well e
 ## Options considered
 
 **A. Milestones with checkpoints (chosen)**
+
 - Pros: you understand each piece before the next one is built on top of it; easy to change course; the git history reads like the roadmap.
 - Cons: takes longer on the calendar.
 
 **B. Build it all, then walk through it**
+
 - Pros: the fastest route to a working app.
 - Cons: a large codebase to take in at once; harder to explain in interviews.
 
 **C. You code, I guide**
+
 - Pros: the deepest learning.
 - Cons: much slower.
 

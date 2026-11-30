@@ -45,22 +45,22 @@ flowchart LR
 
 There are **two separate paths for Steam data**, and that split is the most important idea here:
 
-1. **The catalog path (offline, nightly).** A script running on GitHub Actions slowly collects *game* data (names, banners, prices, reviews, tags) into our own database. Users never wait on it, and it's the only thing that talks to the strictly rate-limited store endpoints.
-2. **The player path (live, on sign-in).** When someone signs in, the server fetches *their* data (profile, library, wishlist) from the official Steam Web API. That's a few calls per user, well within the limits.
+1. **The catalog path (offline, nightly).** A script running on GitHub Actions slowly collects _game_ data (names, banners, prices, reviews, tags) into our own database. Users never wait on it, and it's the only thing that talks to the strictly rate-limited store endpoints.
+2. **The player path (live, on sign-in).** When someone signs in, the server fetches _their_ data (profile, library, wishlist) from the official Steam Web API. That's a few calls per user, well within the limits.
 
 So when you swipe, nothing calls Steam at all. Cards come from our database, which is why they load instantly.
 
 ## Components
 
-| Component | Where it runs | Job | Decision |
-| --- | --- | --- | --- |
-| Web app (UI) | Browser | Swipe deck, want-list binder, Gamer Type card | [0001](decisions/0001-platform-responsive-web.md), [0009](decisions/0009-visual-direction-collectible-card.md) |
-| Next.js server | Vercel functions | Renders pages, serves the deck, records swipes, holds secrets | [0002](decisions/0002-stack-nextjs-typescript.md) |
-| Steam sign-in | Next.js server | OpenID 2.0 login, sessions, merging guest data into an account | [0004](decisions/0004-accounts-guest-first-steam-optional.md) |
-| Recommender | Next.js server (in memory) | Ranks games for one user from tag vectors | [0006](decisions/0006-recommender-tag-vectors.md) |
-| Gamer Type engine | Next.js server | Computes stats, picks an archetype, fills in the copy | [0007](decisions/0007-gamer-type-handwritten-archetypes.md) |
-| Catalog ingestion | GitHub Actions (and locally for the first backfill) | Builds and refreshes the game catalog | [0005](decisions/0005-catalog-prebuilt-ingestion.md) |
-| Postgres | Neon | The single source of truth for games, users, swipes | [0008](decisions/0008-hosting-vercel-neon.md) |
+| Component         | Where it runs                                       | Job                                                            | Decision                                                                                                       |
+| ----------------- | --------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Web app (UI)      | Browser                                             | Swipe deck, want-list binder, Gamer Type card                  | [0001](decisions/0001-platform-responsive-web.md), [0009](decisions/0009-visual-direction-collectible-card.md) |
+| Next.js server    | Vercel functions                                    | Renders pages, serves the deck, records swipes, holds secrets  | [0002](decisions/0002-stack-nextjs-typescript.md)                                                              |
+| Steam sign-in     | Next.js server                                      | OpenID 2.0 login, sessions, merging guest data into an account | [0004](decisions/0004-accounts-guest-first-steam-optional.md)                                                  |
+| Recommender       | Next.js server (in memory)                          | Ranks games for one user from tag vectors                      | [0006](decisions/0006-recommender-tag-vectors.md)                                                              |
+| Gamer Type engine | Next.js server                                      | Computes stats, picks an archetype, fills in the copy          | [0007](decisions/0007-gamer-type-handwritten-archetypes.md)                                                    |
+| Catalog ingestion | GitHub Actions (and locally for the first backfill) | Builds and refreshes the game catalog                          | [0005](decisions/0005-catalog-prebuilt-ingestion.md)                                                           |
+| Postgres          | Neon                                                | The single source of truth for games, users, swipes            | [0008](decisions/0008-hosting-vercel-neon.md)                                                                  |
 
 ## Key flows
 
@@ -83,7 +83,7 @@ sequenceDiagram
   S->>D: nudge the taste vector
 ```
 
-The browser updates the deck *before* the server answers (an "optimistic UI"), so swiping never waits on the network. If the request fails, the swipe is queued and retried.
+The browser updates the deck _before_ the server answers (an "optimistic UI"), so swiping never waits on the network. If the request fails, the swipe is queued and retried.
 
 ### Signing in through Steam
 
@@ -200,7 +200,7 @@ erDiagram
   }
 ```
 
-Why the Steam wishlist and the Wishdeck want list are separate tables: one is *imported* (Steam is the source of truth), the other is *ours*. Keeping them apart lets us show the "On Steam" mark by comparing the two after each import.
+Why the Steam wishlist and the Wishdeck want list are separate tables: one is _imported_ (Steam is the source of truth), the other is _ours_. Keeping them apart lets us show the "On Steam" mark by comparing the two after each import.
 
 ## Planned code layout
 
@@ -221,12 +221,14 @@ repo root
 │  │  └─ db/                 Drizzle schema, migrations, queries
 │  └─ styles/                design tokens
 ├─ scripts/ingest/           the catalog pipeline
-├─ tests/                    unit (Vitest) + end-to-end (Playwright)
+├─ tests/                    end-to-end tests (Playwright, from M2)
 ├─ docs/                     you are here
 └─ .github/workflows/        CI + nightly ingestion
 ```
 
 The rule behind this layout: **`lib/` holds plain TypeScript with no React and no Next.js.** The recommender, the Gamer Type engine and the Steam clients can be unit-tested, and run from scripts, without a browser or a server.
+
+Unit tests (Vitest) sit **next to the file they test**: `src/lib/env.ts` is tested by `src/lib/env.test.ts`. That way you notice a missing test immediately, and moving a file moves its test with it.
 
 ## Security notes
 

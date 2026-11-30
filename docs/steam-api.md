@@ -6,32 +6,32 @@ All of Wishdeck's data about games and players comes from the sources below. Loo
 
 ## At a glance
 
-| Source | We use it for | Needs our API key? | Needs a public profile? | Verified |
-| --- | --- | --- | --- | --- |
-| Sign in through Steam (OpenID 2.0) | Knowing who the user is (SteamID64) | No | No | Not yet |
-| `ISteamUser/GetPlayerSummaries/v2` | Name, avatar, profile visibility | Yes | Partly | Not yet |
-| `IPlayerService/GetOwnedGames/v1` | Library + playtime | Yes | Yes ("Game details") | Not yet |
-| `IWishlistService/GetWishlist/v1` | Reading the user's Steam wishlist | No | Yes | Not yet |
-| Store `api/appdetails` | Name, banner, price, summary, genres | No | n/a | Not yet |
-| Store `appreviews` | Review score summary | No | n/a | Not yet |
-| SteamSpy API | User tags with vote counts; seed list of popular games | No | n/a | Not yet |
-| `steam://` links + store URLs | Opening a game from a card | No | n/a | Not yet |
+| Source                             | We use it for                                          | Needs our API key? | Needs a public profile? | Verified |
+| ---------------------------------- | ------------------------------------------------------ | ------------------ | ----------------------- | -------- |
+| Sign in through Steam (OpenID 2.0) | Knowing who the user is (SteamID64)                    | No                 | No                      | Not yet  |
+| `ISteamUser/GetPlayerSummaries/v2` | Name, avatar, profile visibility                       | Yes                | Partly                  | Not yet  |
+| `IPlayerService/GetOwnedGames/v1`  | Library + playtime                                     | Yes                | Yes ("Game details")    | Not yet  |
+| `IWishlistService/GetWishlist/v1`  | Reading the user's Steam wishlist                      | No                 | Yes                     | Not yet  |
+| Store `api/appdetails`             | Name, banner, price, summary, genres                   | No                 | n/a                     | Not yet  |
+| Store `appreviews`                 | Review score summary                                   | No                 | n/a                     | Not yet  |
+| SteamSpy API                       | User tags with vote counts; seed list of popular games | No                 | n/a                     | Not yet  |
+| `steam://` links + store URLs      | Opening a game from a card                             | No                 | n/a                     | Not yet  |
 
 ## Where each card field comes from
 
-| The card shows | Source | Refreshed |
-| --- | --- | --- |
-| Name | appdetails `name` | Weekly |
-| Banner | appdetails `header_image` (460×215) | Weekly |
-| Review score | appreviews `query_summary` | Weekly |
-| Price / discount | appdetails `price_overview`, `is_free` | Daily |
-| Summary | appdetails `short_description` | Weekly |
-| Tags (for recommendations + the type line) | SteamSpy `tags` | Monthly |
-| Tap target | `steam://store/<appid>` or the store URL | n/a |
+| The card shows                             | Source                                   | Refreshed |
+| ------------------------------------------ | ---------------------------------------- | --------- |
+| Name                                       | appdetails `name`                        | Weekly    |
+| Banner                                     | appdetails `header_image` (460×215)      | Weekly    |
+| Review score                               | appreviews `query_summary`               | Weekly    |
+| Price / discount                           | appdetails `price_overview`, `is_free`   | Daily     |
+| Summary                                    | appdetails `short_description`           | Weekly    |
+| Tags (for recommendations + the type line) | SteamSpy `tags`                          | Monthly   |
+| Tap target                                 | `steam://store/<appid>` or the store URL | n/a       |
 
 ## What Steam doesn't let us do
 
-- **Add a game to someone's wishlist.** There's no public API for it. Sign in through Steam only proves *who* you are; it never lets an app act on your account. This is why we have our own want list and a handoff screen: see [ADR 0003](decisions/0003-wishlist-in-app-with-steam-handoff.md).
+- **Add a game to someone's wishlist.** There's no public API for it. Sign in through Steam only proves _who_ you are; it never lets an app act on your account. This is why we have our own want list and a handoff screen: see [ADR 0003](decisions/0003-wishlist-in-app-with-steam-handoff.md).
 - **Read anything from a private profile.** We detect this and tell the user how to fix it.
 - **Know the user's local price** unless we know their country. Version 1 uses US store prices (`cc=us`).
 
@@ -47,7 +47,7 @@ All of Wishdeck's data about games and players comes from the sources below. Loo
 
 ### Sign in through Steam (OpenID 2.0)
 
-Steam uses **OpenID 2.0**, an older standard than the OAuth used by "Sign in with Google". The difference matters: OpenID gives us an *identity* and **no permissions at all**.
+Steam uses **OpenID 2.0**, an older standard than the OAuth used by "Sign in with Google". The difference matters: OpenID gives us an _identity_ and **no permissions at all**.
 
 1. Redirect the user to `https://steamcommunity.com/openid/login` with:
    `openid.ns=http://specs.openid.net/auth/2.0`, `openid.mode=checkid_setup`,
@@ -69,7 +69,7 @@ Steam uses **OpenID 2.0**, an older standard than the OAuth used by "Sign in wit
 `GET https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=…&steamid=<id>&include_appinfo=true&include_played_free_games=true`
 
 - Returns `response.game_count` and `response.games[]` with `appid`, `name`, `playtime_forever` (in **minutes**), `playtime_2weeks` (only if played recently) and `rtime_last_played` (a Unix timestamp).
-- **Gotcha:** if the user's "Game details" privacy setting isn't public, this returns `{"response":{}}`, an empty result *with no error*. Treat "no games" as "possibly private" and cross-check `communityvisibilitystate`.
+- **Gotcha:** if the user's "Game details" privacy setting isn't public, this returns `{"response":{}}`, an empty result _with no error_. Treat "no games" as "possibly private" and cross-check `communityvisibilitystate`.
 
 ### `IWishlistService/GetWishlist/v1`
 
@@ -99,7 +99,7 @@ Steam uses **OpenID 2.0**, an older standard than the OAuth used by "Sign in wit
 
 - We only need `query_summary`: `review_score` (0–9), `review_score_desc` ("Very Positive"), `total_positive`, `total_negative`, `total_reviews`.
 - `num_per_page=0` should return just the summary, without review text. To be confirmed in M1.
-- **Gotcha:** the store page filters reviews by your language by default, so our all-languages numbers can differ slightly from what the store shows. The *label* ("Very Positive") is what users recognize.
+- **Gotcha:** the store page filters reviews by your language by default, so our all-languages numbers can differ slightly from what the store shows. The _label_ ("Very Positive") is what users recognize.
 
 ### SteamSpy API
 
@@ -140,4 +140,4 @@ It isn't documented for third parties, so in M1 we test it. If it's reliable, it
 
 - Use Valve's official "Sign in through Steam" button images unchanged.
 - Never use the Steam logo as part of our own logo, and never call the app "Steam anything".
-- Include the disclaimer in the footer: *"Wishdeck is not affiliated with or endorsed by Valve Corporation. Steam and the Steam logo are trademarks and/or registered trademarks of Valve Corporation in the U.S. and/or other countries."*
+- Include the disclaimer in the footer: _"Wishdeck is not affiliated with or endorsed by Valve Corporation. Steam and the Steam logo are trademarks and/or registered trademarks of Valve Corporation in the U.S. and/or other countries."_

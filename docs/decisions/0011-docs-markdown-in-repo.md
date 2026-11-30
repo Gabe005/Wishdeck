@@ -10,10 +10,12 @@ The docs serve two jobs: teaching the owner how the system works and how to buil
 ## Options considered
 
 **A. Markdown in the repo (chosen)**
+
 - Pros: lives next to the code and changes in the same commits; GitHub displays it nicely, Mermaid diagrams included; nothing to set up.
 - Cons: plainer to browse than a docs website.
 
 **B. Markdown plus a docs website (Astro Starlight)**
+
 - Pros: polished, searchable, and linkable from a resume.
 - Cons: one more thing to build and deploy. It can be added at any time from the same files.
 

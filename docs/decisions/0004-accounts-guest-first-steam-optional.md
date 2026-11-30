@@ -10,14 +10,17 @@ A recruiter should be swiping within seconds, even without a Steam account. But 
 ## Options considered
 
 **A. Guest first, Steam optional (chosen)**
+
 - Pros: no friction for a demo; anyone can try it; signing in is an upgrade, not a gate.
 - Cons: guest swipes must be merged into the account at sign-in; guests start with a weak taste signal.
 
 **B. Steam sign-in required**
+
 - Pros: the simplest data model; the best recommendations from the first swipe.
 - Cons: anyone without Steam can't try it; private profiles still need a fallback anyway.
 
 **C. Our own accounts (email/Google) with Steam linked as a data source**
+
 - Pros: works for people who don't use Steam; shows full auth work.
 - Cons: the most auth code, plus password resets and email verification, and more security to own.
 

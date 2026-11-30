@@ -2,7 +2,17 @@
 
 Swipe through Steam games like a deck of cards. Swipe right to want a game, left to pass. The more you swipe, the better the deck learns your taste. Your library and want list also reveal your **Gamer Type**.
 
-**Status:** planning is done. Milestone 0 (project setup) is next. See the [roadmap](docs/roadmap.md).
+**Status:** Milestone 0 (project setup) is built and in review. See the [roadmap](docs/roadmap.md) and the [setup chapter](docs/build-guide/00-setup.md).
+
+## Run it locally
+
+```powershell
+pnpm install
+neon env pull     # needs the folder linked by `neon init` (see the setup chapter); or copy .env.example to .env.local
+pnpm dev          # http://localhost:3000, and /api/health
+```
+
+Checks: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
 
 ## What it does
 

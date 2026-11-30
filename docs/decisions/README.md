@@ -7,20 +7,21 @@ Why keep them: six months from now, or in an interview, the hard question is rar
 **Rules**
 
 - An accepted record is never rewritten. If we change our minds, we add a new record that says `Supersedes 000X`, and mark the old one `Superseded by 000Y`.
-- Status is one of: *Proposed*, *Accepted*, *Superseded*.
+- Status is one of: _Proposed_, _Accepted_, _Superseded_.
 - Every record has the same sections: Context → Options considered → Decision → Consequences → Revisit if.
 
-| # | Decision | Status |
-| --- | --- | --- |
-| [0001](0001-platform-responsive-web.md) | Ship a responsive web app (installable PWA), not a native app | Accepted |
-| [0002](0002-stack-nextjs-typescript.md) | Build full-stack in Next.js + TypeScript | Accepted |
-| [0003](0003-wishlist-in-app-with-steam-handoff.md) | Swipe right saves to our own want list, with a one-click handoff to Steam | Accepted |
-| [0004](0004-accounts-guest-first-steam-optional.md) | Guests can swipe immediately; Sign in through Steam is optional | Accepted |
-| [0005](0005-catalog-prebuilt-ingestion.md) | Pre-build the game catalog in our own database | Accepted |
-| [0006](0006-recommender-tag-vectors.md) | Recommend with tag vectors that learn from swipes | Accepted |
-| [0007](0007-gamer-type-handwritten-archetypes.md) | Gamer Type uses hand-written archetypes picked by rules | Accepted |
-| [0008](0008-hosting-vercel-neon.md) | Host on Vercel + Neon Postgres, ingest on GitHub Actions | Accepted |
-| [0009](0009-visual-direction-collectible-card.md) | Visual direction: collectible trading cards | Accepted |
-| [0010](0010-process-milestones-with-checkpoints.md) | Build in milestones with a review checkpoint after each | Accepted |
-| [0011](0011-docs-markdown-in-repo.md) | Documentation lives as Markdown in the repo | Accepted |
-| [0012](0012-name-wishdeck.md) | The app is called Wishdeck | Accepted |
+| #                                                   | Decision                                                                           | Status   |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------- | -------- |
+| [0001](0001-platform-responsive-web.md)             | Ship a responsive web app (installable PWA), not a native app                      | Accepted |
+| [0002](0002-stack-nextjs-typescript.md)             | Build full-stack in Next.js + TypeScript                                           | Accepted |
+| [0003](0003-wishlist-in-app-with-steam-handoff.md)  | Swipe right saves to our own want list, with a one-click handoff to Steam          | Accepted |
+| [0004](0004-accounts-guest-first-steam-optional.md) | Guests can swipe immediately; Sign in through Steam is optional                    | Accepted |
+| [0005](0005-catalog-prebuilt-ingestion.md)          | Pre-build the game catalog in our own database                                     | Accepted |
+| [0006](0006-recommender-tag-vectors.md)             | Recommend with tag vectors that learn from swipes                                  | Accepted |
+| [0007](0007-gamer-type-handwritten-archetypes.md)   | Gamer Type uses hand-written archetypes picked by rules                            | Accepted |
+| [0008](0008-hosting-vercel-neon.md)                 | Host on Vercel + Neon Postgres, ingest on GitHub Actions                           | Accepted |
+| [0009](0009-visual-direction-collectible-card.md)   | Visual direction: collectible trading cards                                        | Accepted |
+| [0010](0010-process-milestones-with-checkpoints.md) | Build in milestones with a review checkpoint after each                            | Accepted |
+| [0011](0011-docs-markdown-in-repo.md)               | Documentation lives as Markdown in the repo                                        | Accepted |
+| [0012](0012-name-wishdeck.md)                       | The app is called Wishdeck                                                         | Accepted |
+| [0013](0013-db-driver-node-postgres.md)             | Connect with node-postgres + Vercel's attachDatabasePool (supersedes part of 0002) | Accepted |

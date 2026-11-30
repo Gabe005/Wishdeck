@@ -50,7 +50,7 @@ These need your accounts, so they're yours to do. Put secrets into files yoursel
 - Filter out adult-only content by default.
 
 **Done when:** at least 5,000 games are in the DB, each with a banner, price, review summary and at least 5 tags. A run can be killed partway and resumed. Re-running changes nothing unless Steam's data changed.
-**Docs:** `build-guide/01-steam-catalog.md`; every endpoint in `steam-api.md` marked *Verified* with a real sample response; the data model diagram updated.
+**Docs:** `build-guide/01-steam-catalog.md`; every endpoint in `steam-api.md` marked _Verified_ with a real sample response; the data model diagram updated.
 
 ## M2: The swipe deck (guest mode)
 
