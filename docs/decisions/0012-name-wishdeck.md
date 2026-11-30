@@ -9,13 +9,13 @@ The working folder is named `gameR`. The name should be easy to search for and r
 
 ## Options considered
 
-| Name | For | Against |
-| --- | --- | --- |
-| **Wishdeck** (chosen) | Wishlist + a deck of cards: says what it does, fits the card look, easy to search for | Says less about games specifically |
-| Wantlist | The collectors' term for cards you're hunting, and it doubles as a wishlist | Reads flat to anyone who doesn't know card collecting |
-| Booster | Every session could open a "booster pack" of 10 cards | A common word, hard to find in a search |
-| Holo | Short and very brandable | Almost impossible to search for; doesn't say what it does |
-| gameR | Already the folder name; a pun on "gamer" | Hard to search for; easy to misspell |
+| Name                  | For                                                                                   | Against                                                   |
+| --------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| **Wishdeck** (chosen) | Wishlist + a deck of cards: says what it does, fits the card look, easy to search for | Says less about games specifically                        |
+| Wantlist              | The collectors' term for cards you're hunting, and it doubles as a wishlist           | Reads flat to anyone who doesn't know card collecting     |
+| Booster               | Every session could open a "booster pack" of 10 cards                                 | A common word, hard to find in a search                   |
+| Holo                  | Short and very brandable                                                              | Almost impossible to search for; doesn't say what it does |
+| gameR                 | Already the folder name; a pun on "gamer"                                             | Hard to search for; easy to misspell                      |
 
 ## Decision
 

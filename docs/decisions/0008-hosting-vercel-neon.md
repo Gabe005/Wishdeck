@@ -10,14 +10,17 @@ A portfolio app should cost nothing to keep running, deploy on every push, and s
 ## Options considered
 
 **A. Vercel + Neon Postgres (chosen)**
+
 - Pros: free tiers; a preview deploy for every push; made by the Next.js team; Neon is serverless Postgres with `pgvector` available if we ever need it.
 - Cons: Vercel functions have time limits, so the ingestion job can't run there.
 
 **B. Vercel + Supabase**
+
 - Pros: Postgres plus a nice dashboard and file storage.
 - Cons: its built-in auth has no Steam login, so we'd mostly use it as a database; free projects pause after a week of inactivity, so a recruiter's first visit could hit a paused database.
 
 **C. Railway or Fly.io**
+
 - Pros: the app, database and cron jobs on one host, with no serverless time limits.
 - Cons: a small monthly cost after the trial credits; more ops to manage.
 

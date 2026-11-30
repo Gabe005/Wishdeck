@@ -10,18 +10,22 @@ We need to rank about 15k games for one person, quickly, using their library (wi
 ## Options considered
 
 **A. Tag-based scoring that learns from swipes (chosen)**
+
 - Pros: explainable ("because you like Roguelike + Co-op"); cheap (no external APIs); fast enough to compute per request; easy to test and document.
 - Cons: misses qualities that tags can't express ("feel", art style, writing quality).
 
 **B. Embeddings + vector search**
+
 - Pros: captures a game's "feel" from its description; AI is a popular resume skill.
 - Cons: an embedding API cost for the whole catalog; much harder to explain why a game was picked.
 
 **C. Hybrid: tags + embeddings + an adaptive exploration rate (a bandit algorithm)**
+
 - Pros: the best recommendations and the strongest story.
 - Cons: the most moving parts and the most tuning. Option A can grow into this later.
 
 **D. Collaborative filtering ("players like you also liked")**
+
 - Pros: the classic approach, very strong at scale.
 - Cons: needs many users' data, and a new app has none (the "cold start" problem).
 
@@ -31,7 +35,7 @@ Option A. In plain words: **describe every game by its tags, describe you by the
 
 ### 1. Game vectors
 
-Each game has up to 20 user tags with vote counts (from SteamSpy). A tag's weight in a game is how strongly players voted for it, times how *distinctive* the tag is:
+Each game has up to 20 user tags with vote counts (from SteamSpy). A tag's weight in a game is how strongly players voted for it, times how _distinctive_ the tag is:
 
 $$w_{g,t} = \frac{\text{votes}_{g,t}}{\max_{t'} \text{votes}_{g,t'}} \times \text{idf}(t), \qquad \text{idf}(t) = \ln \frac{N}{n_t}$$
 
@@ -51,7 +55,7 @@ $$u = \sum_{\text{owned}} \ln(1 + h_i)\, g_i \;+\; \sum_{\text{Steam wishlist}} 
 $$\text{score}(g) = \cos(u, g) \times (0.6 + 0.4\, q_g)$$
 
 - $\cos(u, g)$ measures how closely the game's tags line up with yours (1 = identical direction, 0 = nothing in common).
-- $q_g$ is the review quality: the **Wilson lower bound** of the share of positive reviews. That's the share we can be 95% sure of given how many reviews there are, so a game with 3 out of 3 positive doesn't beat one with 48,000 out of 50,000. Quality *nudges* the ranking but never overrides taste.
+- $q_g$ is the review quality: the **Wilson lower bound** of the share of positive reviews. That's the share we can be 95% sure of given how many reviews there are, so a game with 3 out of 3 positive doesn't beat one with 48,000 out of 50,000. Quality _nudges_ the ranking but never overrides taste.
 - Games you own, already swiped, or already want are excluded.
 
 ### 4. Wildcards
@@ -60,7 +64,7 @@ Each 10-card deck holds 8 top-ranked games and 2 **wildcards**: well-reviewed ga
 
 ### 5. The reason chip
 
-The two tags contributing most to $u \cdot g$ become the chip on the card: *"Because you like Roguelike + Co-op"*. Wildcards say *"Something different: Cozy + Farming"*.
+The two tags contributing most to $u \cdot g$ become the chip on the card: _"Because you like Roguelike + Co-op"_. Wildcards say _"Something different: Cozy + Farming"_.
 
 ### 6. Measuring it (offline evaluation)
 

@@ -5,21 +5,24 @@
 
 ## Context
 
-The original idea was "swipe right and the game is added to your Steam wishlist". **Steam has no public API that lets another app add to a user's wishlist.** Sign in through Steam (OpenID 2.0) only tells us the user's SteamID. It grants no permission to act on their account. Reading a *public* wishlist works fine; writing to one doesn't.
+The original idea was "swipe right and the game is added to your Steam wishlist". **Steam has no public API that lets another app add to a user's wishlist.** Sign in through Steam (OpenID 2.0) only tells us the user's SteamID. It grants no permission to act on their account. Reading a _public_ wishlist works fine; writing to one doesn't.
 
 ## Options considered
 
 **A. Our own want list plus a Steam handoff screen (chosen)**
 Right swipes go into a Wishdeck want list straight away. A "Send to Steam" screen goes through that list and opens each game's store page in one click, where you press "Add to your wishlist" yourself.
+
 - Pros: fully within Steam's rules; swiping stays instant; right swipes feed the recommender either way.
 - Cons: the last step on Steam is manual, one click per game.
 
 **B. A companion browser extension**
 A small Chrome extension running on `store.steampowered.com` under your own logged-in session adds queued games for you.
+
 - Pros: true one-swipe wishlisting, and an impressive extra piece.
 - Cons: a whole second project; fragile, because it depends on Steam's internal, undocumented store endpoints; a grey area under Steam's terms; desktop Chrome only.
 
 **C. Open the Steam store page on every right swipe**
+
 - Pros: trivial to build, and always correct.
 - Cons: breaks the swiping flow; tiresome after about three swipes.
 

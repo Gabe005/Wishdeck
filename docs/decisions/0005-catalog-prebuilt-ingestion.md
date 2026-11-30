@@ -10,14 +10,17 @@ Each card needs a name, banner, price, review summary, a short description and (
 ## Options considered
 
 **A. A pre-built catalog in Postgres, kept fresh by a scheduled job (chosen)**
+
 - Pros: cards load instantly from our own DB; the recommender can score the whole catalog; Steam's limits are hit only by a slow background job, never by users.
 - Cons: an ingestion pipeline to build and maintain; prices can be up to a day out of date.
 
 **B. Fetch from Steam on demand, with a cache**
+
 - Pros: always fresh; no pipeline.
 - Cons: slow first loads; rate-limit errors as soon as a few people use it; the recommender can only rank games that happen to be cached, so recommendations are weak.
 
 **C. Start from a public dataset, refreshed live**
+
 - Pros: a big pool on day one.
 - Cons: unclear licensing and age; new releases missing; a schema we don't control.
 

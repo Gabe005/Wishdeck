@@ -10,14 +10,17 @@ Swiping is a phone gesture. But a portfolio project's main audience is someone c
 ## Options considered
 
 **A. A responsive web app, installable as a PWA (chosen)**
+
 - Pros: one codebase; anyone can try it from a link; no app-store review; pointer events plus spring animations give a convincing swipe in mobile browsers; "Add to Home Screen" makes it feel like an app.
 - Cons: no native haptics (the web Vibration API only works on Android Chrome); opening a `steam://` link from a desktop browser shows an "Open Steam?" prompt.
 
 **B. Native mobile with Expo (React Native)**
+
 - Pros: the best gesture and haptic feel; mobile-first like real swipe apps.
 - Cons: trying it means Expo Go, TestFlight or an APK, which most reviewers won't bother with; it still needs a separate web backend; the Steam login redirect has to go through an in-app browser.
 
 **C. Web + mobile in a monorepo**
+
 - Pros: the biggest scope; TypeScript logic shared between both.
 - Cons: about 1.7× the build and docs work, and a real risk of ending up with two half-finished apps.
 

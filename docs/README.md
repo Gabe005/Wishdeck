@@ -1,6 +1,6 @@
 # Wishdeck docs
 
-These docs have two readers. One is **you**, building and maintaining the app. The other is **anyone reviewing it as a portfolio project**. Each page tries to explain what exists, how it works, *and why it was built that way*.
+These docs have two readers. One is **you**, building and maintaining the app. The other is **anyone reviewing it as a portfolio project**. Each page tries to explain what exists, how it works, _and why it was built that way_.
 
 ## Reading order
 
@@ -9,19 +9,20 @@ These docs have two readers. One is **you**, building and maintaining the app. T
 3. [Steam data sources](steam-api.md): every Steam endpoint we use, what it returns, and its limits and gotchas.
 4. [Decision records](decisions/README.md): each big choice, the options we weighed (with pros and cons), and why we picked one.
 5. **Build guide** (`build-guide/`): one chapter per milestone, written while that milestone is built. It gives the steps, a walkthrough of the code, how to check it works, and what can go wrong.
+   - [00. Project setup](build-guide/00-setup.md)
 
 ## What exists now, and what comes later
 
-| Doc | Status |
-| --- | --- |
-| Roadmap | Written |
-| Architecture | Draft of the planned design, updated at each milestone |
-| Steam data sources | Draft from research; each endpoint gets verified in Milestone 1 |
-| Decision records 0001–0012 | Written |
-| Build guide chapters | One per milestone, starting with Milestone 0 |
-| Design system (`design.md`) | Milestone 2 |
-| Code tour | After Milestone 2 |
-| Glossary and lessons learned | Grow over time; finished in Milestone 6 |
+| Doc                          | Status                                                          |
+| ---------------------------- | --------------------------------------------------------------- |
+| Roadmap                      | Written                                                         |
+| Architecture                 | Draft of the planned design, updated at each milestone          |
+| Steam data sources           | Draft from research; each endpoint gets verified in Milestone 1 |
+| Decision records 0001–0013   | Written                                                         |
+| Build guide chapters         | 00 (setup) written; one more per milestone                      |
+| Design system (`design.md`)  | Milestone 2                                                     |
+| Code tour                    | After Milestone 2                                               |
+| Glossary and lessons learned | Grow over time; finished in Milestone 6                         |
 
 ## Conventions
 

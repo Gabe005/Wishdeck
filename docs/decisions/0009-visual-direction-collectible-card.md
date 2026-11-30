@@ -5,19 +5,22 @@
 
 ## Context
 
-The app must not look like generic AI-generated UI ("slop"): purple gradients, glassy blobs, emoji icons, identical rounded cards in the default font. It needs one strong idea that makes it recognizable in a single screenshot, and that idea should carry *information*, not just decoration.
+The app must not look like generic AI-generated UI ("slop"): purple gradients, glassy blobs, emoji icons, identical rounded cards in the default font. It needs one strong idea that makes it recognizable in a single screenshot, and that idea should carry _information_, not just decoration.
 
 ## Options considered
 
 **A. Collectible card (chosen):** every game is a trading card, and your Gamer Type is your own player card.
-- Pros: one concept ties the whole app together and screenshots well; it fits the swipe deck naturally (a deck *is* cards).
+
+- Pros: one concept ties the whole app together and screenshots well; it fits the swipe deck naturally (a deck _is_ cards).
 - Cons: needs restraint to keep it from turning kitschy.
 
 **B. Art-driven cinematic:** the UI takes its colors from each game's banner, over huge blurred art.
+
 - Pros: every card feels different.
 - Cons: per-game contrast problems; easily slides into the generic glass look.
 
 **C. Game-magazine editorial:** a 90s magazine score box, condensed headlines, halftone.
+
 - Pros: very distinctive.
 - Cons: dense typography is hard to fit on small screens.
 
@@ -27,25 +30,25 @@ Option A, with these rules.
 
 ### Anatomy of a card
 
-| Card element | What it shows |
-| --- | --- |
-| Art window | The game's Steam banner |
-| Frame / rarity | Its Steam review rating (below) |
+| Card element     | What it shows                                                   |
+| ---------------- | --------------------------------------------------------------- |
+| Art window       | The game's Steam banner                                         |
+| Frame / rarity   | Its Steam review rating (below)                                 |
 | Foil price strip | The current price; a discount shows the original struck through |
-| Type line | Its top 3 user tags, e.g. ROGUELIKE · DECKBUILDING · STRATEGY |
-| Flavor text | Steam's short description |
-| Serial number | Its popularity rank in our catalog, e.g. #0417 / 15,000 |
-| Reason chip | Why it's in your deck ([0006](0006-recommender-tag-vectors.md)) |
+| Type line        | Its top 3 user tags, e.g. ROGUELIKE · DECKBUILDING · STRATEGY   |
+| Flavor text      | Steam's short description                                       |
+| Serial number    | Its popularity rank in our catalog, e.g. #0417 / 15,000         |
+| Reason chip      | Why it's in your deck ([0006](0006-recommender-tag-vectors.md)) |
 
 ### Rarity = review rating
 
-| Steam rating | Rarity | Treatment |
-| --- | --- | --- |
-| Overwhelmingly Positive | Holo | Animated foil sheen that follows tilt and drag |
-| Very Positive | Gold | Gold frame |
-| Positive / Mostly Positive | Silver | Silver frame |
-| Mixed | Bronze | Bronze frame |
-| Mostly Negative and below | Common | Plain card stock |
+| Steam rating               | Rarity | Treatment                                      |
+| -------------------------- | ------ | ---------------------------------------------- |
+| Overwhelmingly Positive    | Holo   | Animated foil sheen that follows tilt and drag |
+| Very Positive              | Gold   | Gold frame                                     |
+| Positive / Mostly Positive | Silver | Silver frame                                   |
+| Mixed                      | Bronze | Bronze frame                                   |
+| Mostly Negative and below  | Common | Plain card stock                               |
 
 The real label and percentage are **always shown as text** too. The metaphor adds meaning and never replaces information.
 
@@ -68,7 +71,7 @@ The real label and percentage are **always shown as text** too. The metaphor add
 
 ## Consequences
 
-- The frame has to work with *any* Steam banner, so M2 tests the card against 50 random banners before we commit.
+- The frame has to work with _any_ Steam banner, so M2 tests the card against 50 random banners before we commit.
 - Accessibility: text never sits directly on banner art; contrast meets WCAG AA; the foil effect is decoration only, and turns off under reduced motion.
 - `docs/design.md` (M2) records the tokens, the typefaces, the rarity colors and the motion values, so the system stays consistent.
 
