@@ -2,7 +2,9 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { currentUserId } from "@/app/_lib/session";
 import { Deck } from "@/components/deck/Deck";
+import { getDb } from "@/lib/db";
 import { dealCards } from "@/lib/deck/deck";
+import { countWantList } from "@/lib/deck/swipes";
 import styles from "./page.module.css";
 
 /**
@@ -12,9 +14,6 @@ import styles from "./page.module.css";
 export default function Home() {
   return (
     <main className={styles.page}>
-      <header className={styles.bar}>
-        <span className={styles.wordmark}>Wishdeck</span>
-      </header>
       <Suspense fallback={<p className={styles.loading}>Shuffling the deck…</p>}>
         <DealtDeck />
       </Suspense>
@@ -24,6 +23,10 @@ export default function Home() {
 
 async function DealtDeck() {
   await connection();
-  const cards = await dealCards({ userId: await currentUserId(), exclude: [], limit: 10 });
-  return <Deck initialCards={cards} />;
+  const userId = await currentUserId();
+  const [cards, wantCount] = await Promise.all([
+    dealCards({ userId, exclude: [], limit: 10 }),
+    userId ? countWantList(getDb(), userId) : Promise.resolve(0),
+  ]);
+  return <Deck initialCards={cards} initialWantCount={wantCount} />;
 }

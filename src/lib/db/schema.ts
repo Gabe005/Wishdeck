@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { Media } from "@/lib/details/media";
 import type { Requirements } from "@/lib/details/requirements";
 import {
   boolean,
@@ -108,6 +109,9 @@ export const gameDetails = pgTable("game_details", {
     .references(() => games.appid, { onDelete: "cascade" }),
   // Parsed system requirements: { level, items: [{ label, value }] }, or null if none.
   requirements: jsonb("requirements").$type<Requirements | null>(),
+  // Screenshots and trailers (ADR 0017). Null = not fetched yet.
+  media: jsonb("media").$type<Media | null>(),
+  // When the store details (requirements AND media, one Steam call) were last fetched.
   requirementsFetchedAt: timestamp("requirements_fetched_at", { withTimezone: true }),
   latestPatchAt: timestamp("latest_patch_at", { withTimezone: true }),
   latestPatchTitle: text("latest_patch_title"),

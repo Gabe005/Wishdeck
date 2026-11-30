@@ -1,0 +1,301 @@
+.gallery {
+  position: relative;
+  margin: 0 -24px 16px; /* bleed to the sheet's edges */
+}
+
+.strip {
+  display: flex;
+  gap: 10px;
+  padding: 0 24px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 24px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+/* 16:9 tiles, a bit narrower than the sheet so the next one peeks in. */
+.tile {
+  position: relative;
+  flex: 0 0 85%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--color-ink);
+  scroll-snap-align: start;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2);
+}
+
+.tile img {
+  object-fit: cover;
+}
+
+.tile[data-kind="message"] {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--color-chalk);
+}
+
+.video {
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+
+.play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: var(--color-ink);
+  cursor: pointer;
+}
+
+.play::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.6), transparent 55%);
+}
+
+.playBadge {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 99px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-stock);
+  background: var(--color-accent);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
+  transition: transform 120ms ease;
+}
+
+.play:hover .playBadge {
+  transform: scale(1.05);
+}
+
+.play:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: -3px;
+}
+
+.playBadge svg {
+  width: 12px;
+  height: 14px;
+}
+
+.trailerName {
+  position: absolute;
+  z-index: 1;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fff;
+}
+
+.counter {
+  position: absolute;
+  top: 8px;
+  right: 34px;
+  margin: 0;
+  padding: 3px 8px;
+  border-radius: 99px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  background: rgb(0 0 0 / 0.55);
+  pointer-events: none;
+}
+
+/* Screenshots are buttons now (they open the viewer). */
+button.tile {
+  padding: 0;
+  border: 0;
+  cursor: zoom-in;
+}
+
+button.tile:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: -3px;
+}
+
+/* Mouse users can drag the strip; snapping is paused while they do. */
+.strip {
+  cursor: grab;
+}
+
+.strip[data-dragging] {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  user-select: none;
+}
+
+/* ── Arrow buttons ─────────────────────────────────────────────────────────────────── */
+
+.arrow {
+  position: absolute;
+  top: calc(50% - 22px);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  color: var(--color-ink);
+  background: rgb(243 237 226 / 0.94);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+  transition:
+    opacity 150ms ease,
+    transform 120ms ease;
+}
+
+.arrow[data-side="prev"] {
+  left: 30px;
+}
+
+.arrow[data-side="next"] {
+  right: 30px;
+}
+
+.arrow:hover:not(:disabled) {
+  transform: scale(1.08);
+}
+
+.arrow:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.arrow:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.arrow svg {
+  width: 9px;
+  height: 15px;
+}
+
+/* On touch screens, swiping is natural; the arrows would only cover the art. */
+@media (hover: none) {
+  .arrow {
+    display: none;
+  }
+}
+
+/* ── Full-size screenshot viewer ───────────────────────────────────────────────────── */
+
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+}
+
+.viewerBackdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(8 8 10 / 0.92);
+  cursor: zoom-out;
+}
+
+.viewerImage {
+  position: relative;
+  width: min(96vw, calc(86dvh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  pointer-events: none;
+}
+
+.viewerImage img {
+  object-fit: contain;
+}
+
+.viewerCount {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  margin: 0;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-chalk);
+}
+
+.viewerClose {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  padding: 8px 14px;
+  border: 1px solid rgb(233 228 218 / 0.35);
+  border-radius: 99px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-chalk);
+  background: rgb(0 0 0 / 0.4);
+  cursor: pointer;
+}
+
+.viewerArrow {
+  position: absolute;
+  top: calc(50% - 26px);
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 99px;
+  color: var(--color-ink);
+  background: rgb(243 237 226 / 0.94);
+  cursor: pointer;
+}
+
+.viewerArrow[data-side="prev"] {
+  left: 16px;
+}
+
+.viewerArrow[data-side="next"] {
+  right: 16px;
+}
+
+.viewerArrow svg {
+  width: 10px;
+  height: 17px;
+}
+
+.viewerClose:focus-visible,
+.viewerArrow:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}

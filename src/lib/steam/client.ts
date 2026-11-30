@@ -6,6 +6,7 @@ import {
   newsResponseSchema,
   storeItemSchema,
   tagListResponseSchema,
+  type AppDetailsData,
   type AppListEntry,
   type StoreItem,
   type SteamTag,
@@ -112,14 +113,22 @@ export interface RequirementsHtml {
   recommended?: string;
 }
 
-/** A game's PC system requirements, as Steam's HTML. Null when the game lists none. */
-export async function fetchRequirementsHtml(appid: number): Promise<RequirementsHtml | null> {
+/**
+ * The store page data the details sheet uses: system requirements, screenshots and
+ * trailers, all from one appdetails call. Null if Steam has no store data for the app.
+ */
+export async function fetchStoreDetails(appid: number): Promise<AppDetailsData | null> {
   const body = await steamGetJson(
     `https://store.steampowered.com/api/appdetails?appids=${appid}&cc=us&l=english`,
     appDetailsResponseSchema,
     { label: `appdetails (${appid})`, ...ON_DEMAND },
   );
-  const requirements = body[String(appid)]?.data?.pc_requirements;
+  return body[String(appid)]?.data ?? null;
+}
+
+/** The requirements part of a store details response, or null when the game lists none. */
+export function requirementsHtml(data: AppDetailsData | null): RequirementsHtml | null {
+  const requirements = data?.pc_requirements;
   if (!requirements || Array.isArray(requirements)) return null;
   return requirements.minimum || requirements.recommended ? requirements : null;
 }

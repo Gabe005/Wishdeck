@@ -42,3 +42,12 @@ export async function undoSwipe(db: Db, userId: string, appid: number) {
       .where(and(eq(wishlistItems.userId, userId), eq(wishlistItems.appid, appid)));
   });
 }
+
+/** How many games are on this person's want list. */
+export async function countWantList(db: Db, userId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(wishlistItems)
+    .where(eq(wishlistItems.userId, userId));
+  return row?.n ?? 0;
+}

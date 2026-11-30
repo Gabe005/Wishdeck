@@ -169,8 +169,37 @@
   background: var(--color-ink);
 }
 
-.art img {
+.artLayer {
   object-fit: cover;
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+
+.artLayer[data-active] {
+  opacity: 1;
+}
+
+/* Small segments showing which image the art window is on. */
+.artProgress {
+  position: absolute;
+  z-index: 2;
+  right: 2.2cqw;
+  bottom: 2cqw;
+  left: 2.2cqw;
+  display: flex;
+  gap: 1cqw;
+}
+
+.artProgress span {
+  flex: 1;
+  height: 0.7cqw;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.35);
+  box-shadow: 0 0 1cqw rgb(0 0 0 / 0.4);
+}
+
+.artProgress span[data-active] {
+  background: rgb(255 255 255 / 0.95);
 }
 
 /* An inset rule and a soft inner shadow, as if the art sits in a printed window. */
@@ -217,7 +246,7 @@
   padding: 0.7cqw 2cqw 0.6cqw;
   border-radius: 99px;
   font-family: var(--font-mono);
-  font-size: 2.6cqw;
+  font-size: 3cqw;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -226,19 +255,30 @@
   box-shadow: 0 0.4cqw 1.4cqw rgb(0 0 0 / 0.35);
 }
 
-.typeLine {
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.4cqw;
+  max-height: 13cqw; /* at most two rows of chips */
   margin: 0;
-  padding-block: 1.5cqw;
+  padding: 0;
   overflow: hidden;
-  border-block: 1px solid rgb(27 25 21 / 0.2);
-  font-family: var(--font-mono);
-  font-size: 2.65cqw;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
+  list-style: none;
+}
+
+/* Tag chips: bold enough to read at a glance, like a trading card type badge. */
+.tag {
+  padding: 0.9cqw 2.2cqw 0.8cqw;
+  border-radius: 1cqw;
+  font-family: var(--font-sans);
+  font-size: 3.15cqw;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
   white-space: nowrap;
-  color: var(--color-ink-soft);
+  color: var(--color-ink);
+  background: var(--color-stock-shade);
+  box-shadow: inset 0 0 0 1px rgb(27 25 21 / 0.18);
 }
 
 .textBox {
@@ -260,7 +300,7 @@
   overflow: hidden;
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 3.55cqw;
+  font-size: 3.7cqw;
   line-height: 1.42;
 }
 
@@ -275,7 +315,7 @@
 
 .reviewLabel {
   font-family: var(--font-sans);
-  font-size: 2.9cqw;
+  font-size: 3.35cqw;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -283,9 +323,10 @@
 
 .reviewStats {
   font-family: var(--font-mono);
-  font-size: 2.8cqw;
+  font-size: 3.3cqw;
+  font-weight: 600;
   white-space: nowrap;
-  color: var(--color-ink-soft);
+  color: var(--color-ink);
 }
 
 /* The price strip bleeds to the card's edges, in the frame's material. */
@@ -312,8 +353,8 @@
 
 .original {
   font-family: var(--font-mono);
-  font-size: 2.9cqw;
-  color: rgb(27 25 21 / 0.65);
+  font-size: 3.4cqw;
+  color: rgb(27 25 21 / 0.75);
 }
 
 .discount {
@@ -321,7 +362,7 @@
   padding: 0.6cqw 1.6cqw 0.5cqw;
   border-radius: 0.8cqw;
   font-family: var(--font-mono);
-  font-size: 3cqw;
+  font-size: 3.5cqw;
   font-weight: 600;
   color: var(--color-stock);
   background: var(--color-accent);
@@ -331,7 +372,7 @@
   display: flex;
   justify-content: space-between;
   font-family: var(--font-mono);
-  font-size: 2.35cqw;
+  font-size: 2.8cqw;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-ink-soft);

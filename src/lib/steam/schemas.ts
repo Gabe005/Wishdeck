@@ -88,10 +88,25 @@ export const appDetailsResponseSchema = z.record(
             z.array(z.unknown()),
           ])
           .optional(),
+        screenshots: z
+          .array(z.object({ path_thumbnail: z.string(), path_full: z.string() }))
+          .optional(),
+        // Trailers come only as streaming manifests now (HLS/DASH); there's no plain MP4.
+        movies: z
+          .array(
+            z.object({
+              name: z.string(),
+              thumbnail: z.string().optional(),
+              hls_h264: z.string().optional(),
+              highlight: z.boolean().optional(),
+            }),
+          )
+          .optional(),
       })
       .optional(),
   }),
 );
+export type AppDetailsData = NonNullable<z.infer<typeof appDetailsResponseSchema>[string]["data"]>;
 
 /** ISteamNews/GetNewsForApp. */
 export const newsResponseSchema = z.object({

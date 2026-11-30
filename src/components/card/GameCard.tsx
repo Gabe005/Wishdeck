@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
   formatCount,
   formatPrice,
@@ -19,19 +19,52 @@ interface GameCardProps {
   priority?: boolean;
   /** Tilt toward the mouse. Off in the swipe deck, where dragging moves the card instead. */
   tilt?: boolean;
+  /** Screenshots to cycle through in the art window after the banner (ADR 0017). */
+  screenshots?: string[];
+  /** Cycle the art window through the banner and screenshots. On for the deck's top card. */
+  cycle?: boolean;
 }
+
+/** How long each image stays in the art window, and the pause before the first change. */
+const CYCLE_MS = 3200;
+const FIRST_CHANGE_MS = 2200;
 
 /**
  * A game as a collectible card (ADR 0009). The frame's material comes from the Steam
  * review rating; everything inside is sized in container units, so the card scales as one
  * piece, like print. With a mouse, it tilts toward the pointer and catches a glare.
  */
-export function GameCard({ card, priority = false, tilt = true }: GameCardProps) {
+export function GameCard({
+  card,
+  priority = false,
+  tilt = true,
+  screenshots = [],
+  cycle = false,
+}: GameCardProps) {
   const ref = useRef<HTMLElement>(null);
   const frame = useRef(0);
   const rarity = rarityFor(card.reviewScore);
   const price = priceLabel(card);
   const discounted = card.discountPct > 0 && card.originalPriceCents !== null;
+
+  const art = [card.headerImage, ...screenshots.slice(0, 3)];
+  const [artIndex, setArtIndex] = useState(0);
+
+  // Cycle the art window: banner first (it carries the game's logo), then screenshots.
+  useEffect(() => {
+    if (!cycle || art.length < 2) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let interval: number | undefined;
+    const start = window.setTimeout(() => {
+      setArtIndex(1);
+      interval = window.setInterval(() => setArtIndex((i) => (i + 1) % art.length), CYCLE_MS);
+    }, FIRST_CHANGE_MS);
+    return () => {
+      window.clearTimeout(start);
+      window.clearInterval(interval);
+      setArtIndex(0);
+    };
+  }, [cycle, art.length]);
 
   // Pointer position -> CSS variables (no React re-render: this runs every mouse move).
   // Touch input is left to the swipe gesture.
@@ -75,21 +108,41 @@ export function GameCard({ card, priority = false, tilt = true }: GameCardProps)
           </h2>
 
           <div className={styles.art}>
-            <Image
-              src={card.headerImage}
-              alt=""
-              fill
-              sizes="(max-width: 420px) 80vw, 320px"
-              // Served straight from Steam's CDN: already small JPEGs, and it spares
-              // Vercel's image-optimization quota (ADR 0015).
-              unoptimized
-              priority={priority}
-            />
+            {art.map((src, i) => (
+              <Image
+                key={src}
+                src={src}
+                alt=""
+                fill
+                sizes="(max-width: 420px) 80vw, 320px"
+                // Served straight from Steam's CDN: already small JPEGs, and it spares
+                // Vercel's image-optimization quota (ADR 0015).
+                unoptimized
+                priority={priority && i === 0}
+                className={styles.artLayer}
+                data-active={i === artIndex ? "" : undefined}
+              />
+            ))}
             {rarity === "holo" && <div className={styles.foil} aria-hidden />}
             <span className={styles.tier}>{RARITY_LABEL[rarity]}</span>
+            {cycle && art.length > 1 && (
+              <span className={styles.artProgress} aria-hidden>
+                {art.map((src, i) => (
+                  <span key={src} data-active={i === artIndex ? "" : undefined} />
+                ))}
+              </span>
+            )}
           </div>
 
-          <p className={styles.typeLine}>{card.topTags.join(" · ")}</p>
+          {card.topTags.length > 0 && (
+            <ul className={styles.tags} aria-label="Tags">
+              {card.topTags.map((tag) => (
+                <li key={tag} className={styles.tag}>
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          )}
 
           {/* Like a trading card's rules box: a fixed region, so short text reads as intended. */}
           <div className={styles.textBox}>

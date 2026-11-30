@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isStale, PATCH_TTL_MS, REQUIREMENTS_TTL_MS } from "@/lib/details/details";
+import { isStale, PATCH_TTL_MS, STORE_TTL_MS } from "@/lib/details/details";
 
 describe("isStale", () => {
   const now = Date.UTC(2026, 10, 30, 12);
@@ -14,8 +14,8 @@ describe("isStale", () => {
     expect(isStale(hoursAgo(25), PATCH_TTL_MS, now)).toBe(true);
   });
 
-  it("keeps specs for 30 days", () => {
-    expect(isStale(hoursAgo(24 * 29), REQUIREMENTS_TTL_MS, now)).toBe(false);
-    expect(isStale(hoursAgo(24 * 31), REQUIREMENTS_TTL_MS, now)).toBe(true);
+  it("keeps store data (specs, media) for 7 days", () => {
+    expect(isStale(hoursAgo(24 * 6), STORE_TTL_MS, now)).toBe(false);
+    expect(isStale(hoursAgo(24 * 8), STORE_TTL_MS, now)).toBe(true);
   });
 });

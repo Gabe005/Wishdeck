@@ -70,6 +70,22 @@ describe("toCatalogGame", () => {
     expect(toCatalogGame(adult)).toEqual({ ok: false, reason: "adult-only" });
   });
 
+  it("rejects games with frequent nudity or sexual content (descriptor 4)", () => {
+    const explicit = { ...byId(1245620), content_descriptorids: [1, 4, 5] };
+    expect(toCatalogGame(explicit)).toEqual({ ok: false, reason: "adult-only" });
+  });
+
+  it("keeps games with only 'some nudity' (descriptor 1), like Cyberpunk 2077", () => {
+    const mature = { ...byId(1245620), content_descriptorids: [1, 2, 5] };
+    expect(toCatalogGame(mature).ok).toBe(true);
+  });
+
+  it("rejects games tagged Hentai, even when Steam's descriptors miss it", () => {
+    const base = byId(1245620);
+    const tagged = { ...base, tags: [...(base.tags ?? []), { tagid: 9130, weight: 120 }] };
+    expect(toCatalogGame(tagged)).toEqual({ ok: false, reason: "adult-only" });
+  });
+
   it("rejects apps that don't exist", () => {
     expect(toCatalogGame(byId(999999999))).toEqual({ ok: false, reason: "not-found" });
   });

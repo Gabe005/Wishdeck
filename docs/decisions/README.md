@@ -28,3 +28,5 @@ Why keep them: six months from now, or in an interview, the hard question is rar
 | [0014](0014-catalog-from-steam-getitems.md)         | Build the catalog from Steam's app list + GetItems, without SteamSpy (supersedes part of 0005) | Accepted |
 | [0015](0015-steam-art-from-steam-cdn.md)            | Serve game art straight from Steam's CDN, not through Vercel's image optimizer                 | Accepted |
 | [0016](0016-card-details-on-swipe-up.md)            | Swipe up for details: specs, makers, patch date and a link to reviews                          | Accepted |
+| [0017](0017-media-in-sheet-and-card.md)             | Screenshots and trailers: a gallery in the details sheet, cycling art on the card              | Accepted |
+| [0018](0018-adult-content-filter.md)                | Keep sexual content out by default: descriptors 3 and 4, and the Hentai tag                    | Accepted |

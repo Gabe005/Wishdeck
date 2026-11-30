@@ -6,6 +6,7 @@ import { formatCount, type CardData } from "@/lib/cards/card";
 import type { GameDetails } from "@/lib/details/details";
 import { loadDetails } from "./details-cache";
 import styles from "./details-sheet.module.css";
+import { Gallery } from "./Gallery";
 
 const SPRING = { type: "spring", stiffness: 380, damping: 36 } as const;
 const dateFormat = new Intl.DateTimeFormat("en-US", {
@@ -100,6 +101,11 @@ function Sheet({ card, onClose, onDecide }: DetailsSheetProps & { card: CardData
         </div>
 
         <div className={styles.content}>
+          {details ? (
+            <Gallery media={details.media} title={card.name} />
+          ) : (
+            !failed && <div className={styles.gallerySkeleton} aria-hidden />
+          )}
           <header className={styles.header}>
             <p className={styles.makers}>{makers ?? (failed ? "" : "Loading…")}</p>
             <h2 id="details-title" className={styles.title}>

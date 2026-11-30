@@ -29,6 +29,13 @@
       "when": 1796030895510,
       "tag": "0003_add_guests_swipes",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796032096070,
+      "tag": "0004_add_media",
+      "breakpoints": true
     }
   ]
 }

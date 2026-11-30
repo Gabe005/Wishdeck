@@ -10,8 +10,10 @@ export interface CatalogRules {
   minReviews: number;
   /** The recommender needs tags to work with. */
   minTags: number;
-  /** Content descriptor IDs that keep a game out (3 = adult-only sexual content). */
+  /** Steam content descriptor IDs that keep a game out (see ADR 0018). */
   excludedDescriptorIds: readonly number[];
+  /** Steam user tag IDs that keep a game out, wherever they appear in its tags (ADR 0018). */
+  excludedTagIds: readonly number[];
 }
 
 export const DEFAULT_RULES: CatalogRules = {
@@ -20,7 +22,12 @@ export const DEFAULT_RULES: CatalogRules = {
   // said ~14k at 1,000, but its shuffle was biased; see build guide 01.)
   minReviews: 500,
   minTags: 5,
-  excludedDescriptorIds: [3],
+  // 3 = Adult Only Sexual Content, 4 = Frequent Nudity or Sexual Content. Descriptor 1
+  // ("Some Nudity") is NOT excluded: The Witcher 3, Baldur's Gate 3 and Cyberpunk 2077 carry it.
+  excludedDescriptorIds: [3, 4],
+  // 9130 = "Hentai". It caught sexual games that Steam's descriptors missed (a hentai
+  // game reached the deck in M2 testing) without touching any mainstream game checked.
+  excludedTagIds: [9130],
 };
 
 export type Rejection =
@@ -104,6 +111,9 @@ function normalize(item: StoreItem, rules: CatalogRules): NormalizeResult {
   }
 
   const tags = (item.tags ?? []).map((t) => ({ tagId: t.tagid, weight: Math.round(t.weight) }));
+  if (tags.some((t) => rules.excludedTagIds.includes(t.tagId))) {
+    return { ok: false, reason: "adult-only" };
+  }
   if (tags.length < rules.minTags) return { ok: false, reason: "too-few-tags" };
 
   const header = item.assets?.header;

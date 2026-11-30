@@ -1,12 +1,14 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
+import { pickMedia, type Media } from "@/lib/details/media";
 import { pickRequirements, type Requirements } from "@/lib/details/requirements";
 import { getDb } from "@/lib/db";
 import { gameDetails, games } from "@/lib/db/schema";
-import { fetchLatestPatchNote, fetchRequirementsHtml } from "@/lib/steam/client";
+import { fetchLatestPatchNote, fetchStoreDetails, requirementsHtml } from "@/lib/steam/client";
 
 /**
- * Everything the swipe-up details sheet shows (ADR 0016). Makers and release date come
- * from the catalog; specs and the latest patch are fetched from Steam on demand and cached.
+ * Everything the swipe-up details sheet shows (ADRs 0016, 0017). Makers and release date
+ * come from the catalog; specs, media and the latest patch are fetched from Steam on demand
+ * and cached in game_details.
  */
 export interface GameDetails {
   appid: number;
@@ -16,6 +18,7 @@ export interface GameDetails {
   releasedAt: string | null;
   review: { label: string; pct: number; count: number };
   requirements: Requirements | null;
+  media: Media;
   latestPatch: { title: string; url: string | null; date: string } | null;
   links: { store: string; reviews: string; steamClient: string };
   /** True when Steam couldn't be reached and some details may be missing or old. */
@@ -23,14 +26,16 @@ export interface GameDetails {
 }
 
 const DAY = 24 * 60 * 60 * 1000;
-/** Specs rarely change; patch dates should be fresh. */
-export const REQUIREMENTS_TTL_MS = 30 * DAY;
+/** Store data (specs + screenshots + trailers) changes now and then; patch dates often. */
+export const STORE_TTL_MS = 7 * DAY;
 export const PATCH_TTL_MS = 1 * DAY;
 
 /** Whether a cached value needs fetching again. Never fetched counts as stale. */
 export function isStale(fetchedAt: Date | null, ttlMs: number, now: number): boolean {
   return fetchedAt === null || now - fetchedAt.getTime() > ttlMs;
 }
+
+const NO_MEDIA: Media = { screenshots: [], trailers: [] };
 
 export async function getGameDetails(appid: number): Promise<GameDetails | null> {
   const db = getDb();
@@ -44,7 +49,8 @@ export async function getGameDetails(appid: number): Promise<GameDetails | null>
       reviewPct: games.reviewPct,
       reviewCount: games.reviewCount,
       requirements: gameDetails.requirements,
-      requirementsFetchedAt: gameDetails.requirementsFetchedAt,
+      media: gameDetails.media,
+      storeFetchedAt: gameDetails.requirementsFetchedAt,
       latestPatchAt: gameDetails.latestPatchAt,
       latestPatchTitle: gameDetails.latestPatchTitle,
       latestPatchUrl: gameDetails.latestPatchUrl,
@@ -56,16 +62,18 @@ export async function getGameDetails(appid: number): Promise<GameDetails | null>
   if (!row) return null;
 
   const now = Date.now();
-  const refreshRequirements = isStale(row.requirementsFetchedAt, REQUIREMENTS_TTL_MS, now);
+  // Rows cached before media existed have media = null: fetch those again too.
+  const refreshStore = isStale(row.storeFetchedAt, STORE_TTL_MS, now) || row.media === null;
   const refreshPatch = isStale(row.patchFetchedAt, PATCH_TTL_MS, now);
 
   // Both Steam calls run at the same time (different hosts); either may fail independently.
-  const [requirementsResult, patchResult] = await Promise.allSettled([
-    refreshRequirements ? fetchRequirementsHtml(appid) : Promise.resolve(undefined),
+  const [storeResult, patchResult] = await Promise.allSettled([
+    refreshStore ? fetchStoreDetails(appid) : Promise.resolve(undefined),
     refreshPatch ? fetchLatestPatchNote(appid) : Promise.resolve(undefined),
   ]);
 
   let requirements = row.requirements ?? null;
+  let media = row.media ?? NO_MEDIA;
   let patch =
     row.latestPatchAt && row.latestPatchTitle
       ? { title: row.latestPatchTitle, url: row.latestPatchUrl, date: row.latestPatchAt }
@@ -73,9 +81,12 @@ export async function getGameDetails(appid: number): Promise<GameDetails | null>
   const updates: Partial<typeof gameDetails.$inferInsert> = {};
   const fetchedAt = new Date(now);
 
-  if (refreshRequirements && requirementsResult.status === "fulfilled") {
-    requirements = pickRequirements(requirementsResult.value ?? null);
+  if (refreshStore && storeResult.status === "fulfilled") {
+    const data = storeResult.value ?? null;
+    requirements = pickRequirements(requirementsHtml(data));
+    media = pickMedia(data);
     updates.requirements = requirements;
+    updates.media = media;
     updates.requirementsFetchedAt = fetchedAt;
   }
   if (refreshPatch && patchResult.status === "fulfilled") {
@@ -95,7 +106,7 @@ export async function getGameDetails(appid: number): Promise<GameDetails | null>
       });
   }
 
-  for (const result of [requirementsResult, patchResult]) {
+  for (const result of [storeResult, patchResult]) {
     if (result.status === "rejected") {
       console.warn(`[details] Steam fetch failed for ${appid}:`, String(result.reason));
     }
@@ -109,6 +120,7 @@ export async function getGameDetails(appid: number): Promise<GameDetails | null>
     releasedAt: row.releasedAt?.toISOString() ?? null,
     review: { label: row.reviewLabel, pct: row.reviewPct, count: row.reviewCount },
     requirements,
+    media,
     latestPatch: patch
       ? { title: patch.title, url: patch.url, date: patch.date.toISOString() }
       : null,
@@ -117,6 +129,6 @@ export async function getGameDetails(appid: number): Promise<GameDetails | null>
       reviews: `https://store.steampowered.com/app/${appid}/#app_reviews_hash`,
       steamClient: `steam://store/${appid}`,
     },
-    partial: requirementsResult.status === "rejected" || patchResult.status === "rejected",
+    partial: storeResult.status === "rejected" || patchResult.status === "rejected",
   };
 }
