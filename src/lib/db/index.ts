@@ -1,6 +1,7 @@
 import { attachDatabasePool } from "@vercel/functions";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import { withVerifiedSsl } from "@/lib/db/connection-string";
 import { getServerEnv } from "@/lib/env";
 
 /**
@@ -13,16 +14,17 @@ import { getServerEnv } from "@/lib/env";
  * Creating the pool lazily means a build never needs DATABASE_URL.
  *
  * Driver choice (from Neon's guidance for Vercel): node-postgres with a pooled connection
- * string, plus Vercel's attachDatabasePool. See docs/build-guide/00-setup.md.
+ * string, plus Vercel's attachDatabasePool. See docs/decisions/0013-db-driver-node-postgres.md.
  */
+let pool: Pool | undefined;
 let db: NodePgDatabase | undefined;
 
 export function getDb(): NodePgDatabase {
   if (!db) {
-    const pool = new Pool({
+    pool = new Pool({
       // DATABASE_URL is Neon's *pooled* string (hostname ends in "-pooler"), which is
-      // right for app traffic. Migrations use DATABASE_URL_UNPOOLED instead (from M1).
-      connectionString: getServerEnv().DATABASE_URL,
+      // right for app traffic. Migrations use DATABASE_URL_UNPOOLED (drizzle.config.ts).
+      connectionString: withVerifiedSsl(getServerEnv().DATABASE_URL),
     });
 
     // On Vercel, keeps a function instance alive just long enough to close idle
@@ -32,4 +34,11 @@ export function getDb(): NodePgDatabase {
     db = drizzle({ client: pool });
   }
   return db;
+}
+
+/** Close every connection. Scripts call this at the end so the process can exit. */
+export async function closeDb(): Promise<void> {
+  await pool?.end();
+  pool = undefined;
+  db = undefined;
 }

@@ -1,0 +1,48 @@
+name: Catalog ingest
+
+# Keeps the game catalog in Neon up to date with Steam (ADR 0014).
+# See docs/build-guide/01-steam-catalog.md.
+on:
+  schedule:
+    - cron: "17 8 * * *" # every day, 08:17 UTC: changed games + fresh prices and reviews
+    - cron: "47 9 * * 0" # Sundays, 09:47 UTC: full scan, to catch games newly over the review threshold
+  workflow_dispatch: # the "Run workflow" button on GitHub's Actions tab
+    inputs:
+      mode:
+        description: "nightly = changed games + prices; full = scan every game on Steam"
+        type: choice
+        options: [nightly, full]
+        default: nightly
+
+# Never run two ingests at once, and never cancel one that's running: the next one waits.
+concurrency:
+  group: catalog-ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+      STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+      # Passed through an env var rather than pasted into the command, so no input can
+      # inject shell code.
+      MODE: ${{ github.event.schedule == '47 9 * * 0' && 'full' || inputs.mode || 'nightly' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # Safe to run every time: drizzle-kit only applies migrations that haven't run yet.
+      - name: Apply database migrations
+        run: pnpm db:migrate
+
+      # A run that's cut short (timeout, Steam outage) saved its progress; the next run resumes.
+      - name: Ingest (${{ env.MODE }})
+        run: pnpm ingest "$MODE"
