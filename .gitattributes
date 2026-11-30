@@ -1,0 +1,10 @@
+# Store and check out text files with LF line endings on every OS,
+# so Windows checkouts match CI (Linux) and Prettier never flags line endings.
+* text=auto eol=lf
+
+# Binary assets: never touch.
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+*.woff2 binary

@@ -1,0 +1,130 @@
+# Roadmap
+
+We build Wishdeck in milestones, and each one ends at a checkpoint: something you can run, a docs chapter explaining it, and a review before the next one starts ([ADR 0010](decisions/0010-process-milestones-with-checkpoints.md)).
+
+```mermaid
+flowchart LR
+  M0[M0 Setup] --> M1[M1 Steam catalog] --> M2[M2 Swipe deck] --> M3[M3 Steam sign-in] --> M4[M4 Recommender] --> M5[M5 Gamer Type] --> M6[M6 Polish + launch]
+```
+
+The order is deliberate: **data first, then the experience, then the intelligence.** Until real cards exist, nothing can be swiped. The recommender comes after sign-in because it needs real libraries to learn from and to be measured against.
+
+---
+
+## Before we start: your to-dos
+
+These need your accounts, so they're yours to do. Put secrets into files yourself, never paste them into chat.
+
+1. **Node.js LTS + pnpm.** Milestone 0 checks what's already installed and walks you through anything missing.
+2. **A GitHub account** and an empty repo named `wishdeck`.
+3. **A Steam Web API key** from <https://steamcommunity.com/dev/apikey>. The "domain" field can be `localhost` for now. Your Steam account must have spent at least $5 on Steam; "limited" accounts can't get a key. In Milestone 0 you'll paste the key into `.env.local`, which is never committed.
+4. **A Neon account** (Postgres) and **a Vercel account** connected to GitHub. Both are free tiers, set up during Milestone 0.
+5. In your Steam privacy settings, set **"Game details" to public**, so we can test the import in Milestone 3.
+
+---
+
+## M0: Project setup
+
+**Goal:** an app that does almost nothing yet but is real and deployed, with the tooling every later milestone depends on.
+
+- Git repo pushed to GitHub; Next.js + TypeScript (strict) scaffold; pnpm.
+- ESLint + Prettier; Vitest wired up with a first test.
+- GitHub Actions CI: lint, typecheck and test on every push.
+- `.env.example` documenting every environment variable, and how secrets reach the server but never the browser.
+- Neon database connected through Drizzle, with a `/api/health` route that queries it.
+- First deploy to Vercel.
+
+**Done when:** a push to `main` deploys a page reporting that the database is reachable, and CI is green.
+**Docs:** `build-guide/00-setup.md`, covering each tool and why it was chosen, the commands, and how env vars flow.
+
+## M1: Steam data + catalog
+
+**Goal:** a Postgres catalog of about 10–20k games holding everything a card needs ([ADR 0005](decisions/0005-catalog-prebuilt-ingestion.md)).
+
+- Typed Steam clients in `src/lib/steam/`, one per endpoint. Each response is checked with Zod, and calls go through a rate limiter that stays under Steam's limits.
+- DB schema for `games`, `tags`, `game_tags`.
+- Ingestion script: seed list → details → reviews → tags → upsert. It can be resumed (the stalest data is refreshed first) and running it twice changes nothing extra.
+- **Spike:** test whether `IStoreBrowseService/GetItems` can batch tags and reviews (see [steam-api.md](steam-api.md#spike-istorebrowseservicegetitems)).
+- Nightly GitHub Actions workflow that refreshes prices daily, reviews weekly and tags monthly.
+- Precompute tag IDF weights and game vectors for the recommender.
+- Filter out adult-only content by default.
+
+**Done when:** at least 5,000 games are in the DB, each with a banner, price, review summary and at least 5 tags. A run can be killed partway and resumed. Re-running changes nothing unless Steam's data changed.
+**Docs:** `build-guide/01-steam-catalog.md`; every endpoint in `steam-api.md` marked *Verified* with a real sample response; the data model diagram updated.
+
+## M2: The swipe deck (guest mode)
+
+**Goal:** the core experience working end to end, with no accounts yet.
+
+- Design tokens, typefaces, and the collectible card component in every rarity tier ([ADR 0009](decisions/0009-visual-direction-collectible-card.md)).
+- The deck: drag-to-swipe physics, WANT/PASS stamps, buttons, keyboard controls (← pass, → want, Enter opens the game on Steam, Z undoes), and undo.
+- Tapping a card opens it on Steam: a `steam://` link with a fallback to the store website, plus a user setting to choose.
+- Anonymous guest sessions; onboarding where you pick a few tags or favorite games so the first deck isn't random.
+- The want list shown as a binder page, plus the "Send to Steam" handoff ([ADR 0003](decisions/0003-wishlist-in-app-with-steam-handoff.md)).
+- The next cards and their images load in advance, so the deck never waits.
+- Temporary deck order: popular, well-reviewed games with a simple tag match against your onboarding picks. M4 replaces this.
+
+**Done when:** 50 swipes in a row feel smooth on a mid-range phone; the deck works by touch, mouse and keyboard, and with reduced motion on; an automated accessibility check finds no critical problems.
+**Docs:** `build-guide/02-swipe-deck.md`, `design.md` (the design system), and the start of the code tour.
+
+## M3: Sign in through Steam + import
+
+**Goal:** signing in makes the deck noticeably more yours ([ADR 0004](decisions/0004-accounts-guest-first-steam-optional.md)).
+
+- Steam login with OpenID 2.0, where every login is verified with Steam; secure session cookies.
+- Import of the profile, the library with playtime, and the Steam wishlist; re-import on demand and automatically when the data is older than 24 hours.
+- Private profiles detected, with clear steps to fix them rather than an error.
+- Guest swipes and the want list merged into the account at sign-in.
+- Games you sent to Steam get an "On Steam" mark once the next import finds them in your Steam wishlist.
+
+**Done when:** signing in with a public profile changes what the deck shows; a private profile gets a helpful message; guest swipes survive sign-in.
+**Docs:** `build-guide/03-steam-sign-in.md`, with the sign-in sequence diagram and a security checklist.
+
+## M4: The recommender
+
+**Goal:** decks that clearly beat "just show popular games" ([ADR 0006](decisions/0006-recommender-tag-vectors.md)).
+
+- A taste vector built from the library (weighted by playtime), the Steam wishlist, swipes and onboarding picks.
+- Scoring = taste similarity × review quality. Games you own, already swiped or already want are excluded.
+- Decks of 10 that include 1–2 "wildcards" so the deck can discover new tastes.
+- A "Because you like Roguelike + Co-op" chip on each card.
+- Unit tests built on sample ("fixture") users, plus an **offline evaluation script**: hide part of a real wishlist and measure how much of it the recommender finds again.
+
+**Done when:** the evaluation beats the popular-games baseline by a clear margin (both numbers recorded in the docs), and the reason chip makes sense on 10 random cards.
+**Docs:** `build-guide/04-recommender.md`, with the math in plain words, a worked example with real numbers, and the evaluation results.
+
+## M5: Gamer Type
+
+**Goal:** a player card that's personal, funny and shareable ([ADR 0007](decisions/0007-gamer-type-handwritten-archetypes.md)).
+
+- Feature extraction: the tags you spend the most hours in, total hours, the share of your library you've never played, the solo vs. multiplayer split, and more.
+- About 15 archetypes plus modifiers, with hand-written copy that fills in your real stats.
+- A rules engine with priorities, tested with sample profiles.
+- The holo player-card page; a provisional type for guests after 30 swipes.
+- A share image for link previews (Open Graph) and a share link.
+
+**Done when:** each sample profile lands on its expected type in tests, and your own result makes you laugh at least once.
+**Docs:** `build-guide/05-gamer-type.md`.
+
+## M6: Polish + launch
+
+**Goal:** a stranger can go from the link to swiping in under 10 seconds, and the repo tells the whole story.
+
+- Loading, empty and error states everywhere: Steam is down, the profile is private, the deck is used up.
+- Performance pass: image sizes, caching, DB indexes.
+- Playwright end-to-end tests for the main flows.
+- Attribution and disclaimer footer.
+- README with screenshots and a demo GIF; production deploy, optionally on a custom domain.
+
+**Done when:** the "under 10 seconds" goal holds on a phone over 4G, and every docs page is current.
+**Docs:** a final architecture refresh, the code tour, a glossary, and a **lessons learned** page (interview gold).
+
+---
+
+## Stretch ideas (not committed)
+
+- **Sale alerts** when a game on your want list is discounted.
+- **Booster-pack mode:** open 10 cards at once with a rarity reveal.
+- **Embeddings** to capture a game's "feel" beyond its tags (would partly supersede ADR 0006).
+- **A companion browser extension** for true one-swipe Steam wishlisting (see the trade-offs in ADR 0003).
+- **A docs website** built from these same Markdown files (Astro Starlight).
