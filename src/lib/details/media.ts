@@ -1,7 +1,7 @@
 import type { AppDetailsData } from "@/lib/steam/schemas";
 
 /**
- * Screenshots and trailers for the details sheet and the cycling card art (ADR 0017),
+ * Screenshots and trailers for the card's back and the cycling card art (ADR 0017),
  * picked from the same store details response that carries the system requirements.
  */
 export interface Media {

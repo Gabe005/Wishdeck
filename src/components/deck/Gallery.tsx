@@ -9,7 +9,7 @@ import styles from "./gallery.module.css";
 const GAP = 10; // px between tiles; matches gallery.module.css
 
 /**
- * The details sheet's media strip (ADR 0017): trailers first, then screenshots, in a
+ * The card back's media strip (ADR 0017): trailers first, then screenshots, in a
  * horizontal strip that snaps tile by tile. Three ways to move through it, so nobody gets
  * stuck: swipe (touch), the arrow buttons, or click-and-drag (mouse). Clicking a
  * screenshot opens it full size in a viewer, without leaving the app.

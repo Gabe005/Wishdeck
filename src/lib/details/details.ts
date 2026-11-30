@@ -6,7 +6,7 @@ import { gameDetails, games } from "@/lib/db/schema";
 import { fetchLatestPatchNote, fetchStoreDetails, requirementsHtml } from "@/lib/steam/client";
 
 /**
- * Everything the swipe-up details sheet shows (ADRs 0016, 0017). Makers and release date
+ * Everything the card's back shows (ADRs 0016, 0017, 0020). Makers and release date
  * come from the catalog; specs, media and the latest patch are fetched from Steam on demand
  * and cached in game_details.
  */

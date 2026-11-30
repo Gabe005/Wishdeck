@@ -52,7 +52,7 @@ export const games = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::integer[]`),
-    // Shown in the details sheet (ADR 0016). Arrays: some games have several.
+    // Shown on the card's back (ADRs 0016, 0020). Arrays: some games have several.
     developers: text("developers")
       .array()
       .notNull()
@@ -100,7 +100,7 @@ export const gameTags = pgTable(
 );
 
 /**
- * Cache for the swipe-up details sheet (ADR 0016): fetched from Steam the first time
+ * Cache for the card's back (ADRs 0016, 0020): fetched from Steam the first time
  * someone opens a game's details, then refreshed when stale. Each part has its own clock.
  */
 export const gameDetails = pgTable("game_details", {
@@ -132,6 +132,8 @@ export const ingestState = pgTable("ingest_state", {
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   steamId: text("steam_id").unique(),
+  // Collector XP (ADR 0020). Levels and titles are derived from it, never stored.
+  xp: integer("xp").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -186,4 +188,17 @@ export const wishlistItems = pgTable(
     confirmedOnSteamAt: timestamp("confirmed_on_steam_at", { withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.userId, t.appid] })],
+);
+
+/** Achievements a person has unlocked (ADR 0020). Definitions live in code. */
+export const userAchievements = pgTable(
+  "user_achievements",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    achievementId: text("achievement_id").notNull(),
+    unlockedAt: timestamp("unlocked_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.achievementId] })],
 );

@@ -5,6 +5,7 @@ import { Deck } from "@/components/deck/Deck";
 import { getDb } from "@/lib/db";
 import { dealCards } from "@/lib/deck/deck";
 import { countWantList } from "@/lib/deck/swipes";
+import { getXp } from "@/lib/progression/store";
 import styles from "./page.module.css";
 
 /**
@@ -24,9 +25,11 @@ export default function Home() {
 async function DealtDeck() {
   await connection();
   const userId = await currentUserId();
-  const [cards, wantCount] = await Promise.all([
+  const db = getDb();
+  const [cards, wantCount, xp] = await Promise.all([
     dealCards({ userId, exclude: [], limit: 10 }),
-    userId ? countWantList(getDb(), userId) : Promise.resolve(0),
+    userId ? countWantList(db, userId) : Promise.resolve(0),
+    userId ? getXp(db, userId) : Promise.resolve(0),
   ]);
-  return <Deck initialCards={cards} initialWantCount={wantCount} />;
+  return <Deck initialCards={cards} initialWantCount={wantCount} initialXp={xp} />;
 }

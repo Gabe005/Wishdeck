@@ -9,8 +9,10 @@ import {
   RARITY_LABEL,
   rarityFor,
   serialNumber,
+  starsFor,
   type CardData,
 } from "@/lib/cards/card";
+import { shouldReduceMotion } from "@/lib/motion-preference";
 import styles from "./game-card.module.css";
 
 interface GameCardProps {
@@ -43,7 +45,8 @@ export function GameCard({
 }: GameCardProps) {
   const ref = useRef<HTMLElement>(null);
   const frame = useRef(0);
-  const rarity = rarityFor(card.reviewScore);
+  const rarity = rarityFor(card.popularityRank, card.catalogSize);
+  const stars = starsFor(card.reviewPct);
   const price = priceLabel(card);
   const discounted = card.discountPct > 0 && card.originalPriceCents !== null;
 
@@ -53,7 +56,7 @@ export function GameCard({
   // Cycle the art window: banner first (it carries the game's logo), then screenshots.
   useEffect(() => {
     if (!cycle || art.length < 2) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (shouldReduceMotion()) return;
     let interval: number | undefined;
     const start = window.setTimeout(() => {
       setArtIndex(1);
@@ -106,6 +109,18 @@ export function GameCard({
           <h2 className={styles.title} data-long={card.name.length > 24 ? "" : undefined}>
             {card.name}
           </h2>
+
+          {/* Level stars: the review score, out of 10 (ADR 0019). */}
+          <p
+            className={styles.stars}
+            aria-label={`${stars} of 10 stars: ${card.reviewPct}% positive reviews`}
+          >
+            {Array.from({ length: stars }, (_, i) => (
+              <svg key={i} viewBox="0 0 24 24" className={styles.star} aria-hidden>
+                <path d="M12 1.8l3.1 6.6 7.1.9-5.2 4.9 1.3 7.1L12 17.8l-6.3 3.5 1.3-7.1-5.2-4.9 7.1-.9z" />
+              </svg>
+            ))}
+          </p>
 
           <div className={styles.art}>
             {art.map((src, i) => (

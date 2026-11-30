@@ -1,15 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, formatPrice, priceLabel, rarityFor, serialNumber } from "@/lib/cards/card";
+import {
+  formatCount,
+  formatPrice,
+  priceLabel,
+  rarityFor,
+  serialNumber,
+  starsFor,
+} from "@/lib/cards/card";
 
-describe("rarityFor", () => {
-  it("maps Steam's 1-9 review score to a card tier", () => {
-    expect(rarityFor(9)).toBe("holo"); // Overwhelmingly Positive
-    expect(rarityFor(8)).toBe("gold"); // Very Positive
-    expect(rarityFor(7)).toBe("silver"); // Positive
-    expect(rarityFor(6)).toBe("silver"); // Mostly Positive
-    expect(rarityFor(5)).toBe("bronze"); // Mixed
-    expect(rarityFor(4)).toBe("common"); // Mostly Negative
-    expect(rarityFor(1)).toBe("common"); // Overwhelmingly Negative
+describe("rarityFor (rarity = obscurity, ADR 0019)", () => {
+  const size = 10_000;
+
+  it("makes the most-reviewed games Common and the least-reviewed Holo", () => {
+    expect(rarityFor(1, size)).toBe("common"); // e.g. Counter-Strike 2
+    expect(rarityFor(2_500, size)).toBe("common");
+    expect(rarityFor(2_501, size)).toBe("bronze");
+    expect(rarityFor(5_001, size)).toBe("silver");
+    expect(rarityFor(7_501, size)).toBe("gold");
+    expect(rarityFor(9_200, size)).toBe("gold");
+    expect(rarityFor(9_201, size)).toBe("holo");
+    expect(rarityFor(10_000, size)).toBe("holo");
+  });
+
+  it("deals Holo to about 8% of the catalog", () => {
+    const holos = Array.from({ length: size }, (_, i) => rarityFor(i + 1, size)).filter(
+      (r) => r === "holo",
+    ).length;
+    expect(holos).toBe(800);
+  });
+
+  it("falls back to Common without a rank", () => {
+    expect(rarityFor(null, size)).toBe("common");
+    expect(rarityFor(5, 0)).toBe("common");
+  });
+});
+
+describe("starsFor (score = level stars)", () => {
+  it("turns % positive into 1-10 stars", () => {
+    expect(starsFor(84)).toBe(8);
+    expect(starsFor(97)).toBe(10);
+    expect(starsFor(75)).toBe(8);
+    expect(starsFor(74)).toBe(7);
+    expect(starsFor(3)).toBe(1); // never zero stars
   });
 });
 

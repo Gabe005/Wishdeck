@@ -103,7 +103,7 @@ export async function* iterateAppList({
   }
 }
 
-// ── On-demand calls for the details sheet (ADR 0016) ─────────────────────────────────
+// ── On-demand calls for the card's back (ADRs 0016, 0020) ─────────────────────────────────
 // A person is waiting on these, so: few retries and a short timeout. If Steam is slow,
 // the sheet shows what we already have rather than hanging.
 const ON_DEMAND = { maxAttempts: 2, timeoutMs: 8_000 };
@@ -114,7 +114,7 @@ export interface RequirementsHtml {
 }
 
 /**
- * The store page data the details sheet uses: system requirements, screenshots and
+ * The store page data the card's back uses: system requirements, screenshots and
  * trailers, all from one appdetails call. Null if Steam has no store data for the app.
  */
 export async function fetchStoreDetails(appid: number): Promise<AppDetailsData | null> {

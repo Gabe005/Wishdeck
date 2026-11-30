@@ -1,6 +1,6 @@
 # 0017. Screenshots and trailers: a gallery in the details sheet, cycling art on the card
 
-- **Status:** Accepted
+- **Status:** Accepted. The gallery now sits on the card's back ([0020](0020-game-feel-playmat-physics-sound-progression.md)) instead of in a sheet.
 - **Date:** 2026-11-30
 - **Supersedes:** the 30-day cache lifetime for specs in [0016](0016-card-details-on-swipe-up.md) (store data is now cached for 7 days)
 

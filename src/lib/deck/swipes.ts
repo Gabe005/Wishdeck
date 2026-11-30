@@ -33,13 +33,24 @@ export async function recordSwipe(
   });
 }
 
-/** Undo a swipe: forget it and take the game off the want list. */
-export async function undoSwipe(db: Db, userId: string, appid: number) {
-  await db.transaction(async (tx) => {
-    await tx.delete(swipes).where(and(eq(swipes.userId, userId), eq(swipes.appid, appid)));
+/**
+ * Undo a swipe: forget it and take the game off the want list. Returns which way the swipe
+ * went (so its XP can be taken back), or null if there was nothing to undo.
+ */
+export async function undoSwipe(
+  db: Db,
+  userId: string,
+  appid: number,
+): Promise<SwipeDirection | null> {
+  return db.transaction(async (tx) => {
+    const [removed] = await tx
+      .delete(swipes)
+      .where(and(eq(swipes.userId, userId), eq(swipes.appid, appid)))
+      .returning({ direction: swipes.direction });
     await tx
       .delete(wishlistItems)
       .where(and(eq(wishlistItems.userId, userId), eq(wishlistItems.appid, appid)));
+    return removed?.direction ?? null;
   });
 }
 

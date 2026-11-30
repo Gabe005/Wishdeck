@@ -1,6 +1,6 @@
 # 0016. Swipe up for details: specs, makers, patch date and a link to reviews
 
-- **Status:** Accepted
+- **Status:** Accepted. The bottom sheet is superseded by the card's back in [0020](0020-game-feel-playmat-physics-sound-progression.md); the content is unchanged.
 - **Date:** 2026-11-30
 
 ## Context

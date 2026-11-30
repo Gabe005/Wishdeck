@@ -26,11 +26,11 @@ export default function DesignPage() {
 }
 
 const TIERS: { rarity: Rarity; rating: string }[] = [
-  { rarity: "holo", rating: "Overwhelmingly Positive" },
-  { rarity: "gold", rating: "Very Positive" },
-  { rarity: "silver", rating: "Positive / Mostly Positive" },
-  { rarity: "bronze", rating: "Mixed" },
-  { rarity: "common", rating: "Negative" },
+  { rarity: "holo", rating: "Least-reviewed 8%: hidden gems" },
+  { rarity: "gold", rating: "Next 17%" },
+  { rarity: "silver", rating: "Middle 25%" },
+  { rarity: "bronze", rating: "Next 25%" },
+  { rarity: "common", rating: "Most-reviewed 25%: everyone has heard of these" },
 ];
 
 const TYPE = [
@@ -73,7 +73,9 @@ async function Specimen() {
       </section>
 
       <footer className={styles.legend}>
-        <h2 className={styles.legendTitle}>Rarity = Steam review rating</h2>
+        <h2 className={styles.legendTitle}>
+          Rarity = how few people have reviewed it · stars = % positive
+        </h2>
         <ul className={styles.legendList}>
           {TIERS.map((t) => (
             <li key={t.rarity} className={styles.legendItem} data-rarity={t.rarity}>

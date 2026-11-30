@@ -26,16 +26,30 @@ export interface CardData {
 export type Rarity = "holo" | "gold" | "silver" | "bronze" | "common";
 
 /**
- * The card's frame comes from its Steam review rating (ADR 0009):
- * Overwhelmingly Positive = Holo, Very Positive = Gold, (Mostly) Positive = Silver,
- * Mixed = Bronze, anything negative = Common.
+ * Rarity means *obscurity* (ADR 0019): the fewer people have reviewed a game, the rarer
+ * its card. Tiers come from the game's place in the catalog, ranked by review count:
+ *
+ *   most-reviewed 25% -> Common, next 25% -> Bronze, next 25% -> Silver,
+ *   next 17% -> Gold, least-reviewed 8% -> Holo (a hidden-gem pull).
+ *
+ * Using shares of the catalog (not fixed review counts) keeps the tiers balanced as the
+ * catalog grows. Quality is shown separately, by the level stars (see starsFor).
  */
-export function rarityFor(reviewScore: number): Rarity {
-  if (reviewScore >= 9) return "holo";
-  if (reviewScore === 8) return "gold";
-  if (reviewScore >= 6) return "silver";
-  if (reviewScore === 5) return "bronze";
+export const RARITY_CUTOFFS = { bronze: 0.25, silver: 0.5, gold: 0.75, holo: 0.92 } as const;
+
+export function rarityFor(popularityRank: number | null, catalogSize: number): Rarity {
+  if (popularityRank === null || catalogSize <= 0) return "common";
+  const share = popularityRank / catalogSize; // near 0 = most reviewed, near 1 = least
+  if (share > RARITY_CUTOFFS.holo) return "holo";
+  if (share > RARITY_CUTOFFS.gold) return "gold";
+  if (share > RARITY_CUTOFFS.silver) return "silver";
+  if (share > RARITY_CUTOFFS.bronze) return "bronze";
   return "common";
+}
+
+/** A card's level stars (ADR 0019): its % positive, out of 10. 84% -> 8, 97% -> 10. */
+export function starsFor(reviewPct: number): number {
+  return Math.min(10, Math.max(1, Math.round(reviewPct / 10)));
 }
 
 export const RARITY_LABEL: Record<Rarity, string> = {

@@ -73,7 +73,7 @@ export const getItemsResponseSchema = z.object({
 });
 
 /**
- * Store appdetails, reduced to what the details sheet needs. `pc_requirements` is an object
+ * Store appdetails, reduced to what the card's back needs. `pc_requirements` is an object
  * of HTML strings, or an empty array when a game lists none.
  */
 export const appDetailsResponseSchema = z.record(

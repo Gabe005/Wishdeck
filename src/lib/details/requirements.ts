@@ -2,7 +2,7 @@ import { cleanDescription } from "@/lib/catalog/normalize";
 import type { RequirementsHtml } from "@/lib/steam/client";
 
 /**
- * Turning Steam's system-requirements HTML into label/value rows for the details sheet.
+ * Turning Steam's system-requirements HTML into label/value rows for the card's back.
  *
  * Steam's markup (from real responses):
  *   <strong>Recommended:</strong><br><ul class="bb_ul">

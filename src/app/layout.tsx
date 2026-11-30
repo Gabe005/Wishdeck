@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { MotionPreference } from "@/components/MotionPreference";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
@@ -14,7 +15,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`h-full antialiased ${fontVariables}`}>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <MotionPreference>{children}</MotionPreference>
+      </body>
     </html>
   );
 }

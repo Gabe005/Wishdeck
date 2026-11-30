@@ -27,71 +27,7 @@
   transition: transform 90ms linear;
 }
 
-/* ── Materials: the frame and price strip come from the review rating ─────────────── */
-
-.card[data-rarity="gold"] {
-  --frame: linear-gradient(
-    135deg,
-    #5e4612 0%,
-    #c9a344 20%,
-    #f4e3a1 36%,
-    #a97f25 54%,
-    #e6c873 72%,
-    #5e4612 100%
-  );
-  --strip: linear-gradient(90deg, #d9b75c, #f5e6ae 48%, #c39a3e);
-  --tier-bg: #f1dc94;
-}
-
-.card[data-rarity="silver"] {
-  --frame: linear-gradient(
-    135deg,
-    #50545b 0%,
-    #bfc4cb 20%,
-    #f6f7f9 36%,
-    #858a93 54%,
-    #dde0e4 72%,
-    #50545b 100%
-  );
-  --strip: linear-gradient(90deg, #c5cad1, #f4f5f7 48%, #a9aeb6);
-  --tier-bg: #e6e8eb;
-}
-
-.card[data-rarity="bronze"] {
-  --frame: linear-gradient(
-    135deg,
-    #43260f 0%,
-    #a86a37 20%,
-    #e5b386 36%,
-    #7d4a22 54%,
-    #c98d5a 72%,
-    #43260f 100%
-  );
-  --strip: linear-gradient(90deg, #cf9461, #edc8a2 48%, #b1733f);
-  --tier-bg: #e6b98f;
-}
-
-.card[data-rarity="common"] {
-  --frame: linear-gradient(135deg, #34312b, #45413a 50%, #2b2924);
-  --strip: var(--color-stock-shade);
-  --tier-bg: var(--color-stock-shade);
-}
-
-.card[data-rarity="holo"] {
-  --holo: linear-gradient(
-    115deg,
-    #a9ecff 0%,
-    #e3c2ff 16%,
-    #ffd7ae 32%,
-    #c5ffd8 48%,
-    #a9c4ff 64%,
-    #ffc4e5 80%,
-    #a9ecff 100%
-  );
-  --frame: var(--holo);
-  --strip: var(--holo);
-  --tier-bg: var(--holo);
-}
+/* Materials (--frame, --strip, --tier-bg) come from [data-rarity] in globals.css. */
 
 /* ── Structure ────────────────────────────────────────────────────────────────────── */
 
@@ -128,7 +64,7 @@
 
 .face {
   display: grid;
-  grid-template-rows: auto auto auto 1fr auto auto;
+  grid-template-rows: auto auto auto auto 1fr auto auto;
   gap: 2.3cqw;
   height: 100%;
   padding: 3.6cqw 4.2cqw 2.8cqw;
@@ -155,6 +91,24 @@
   letter-spacing: var(--display-tracking);
   text-transform: uppercase;
   text-wrap: balance;
+}
+
+/* Level stars, right-aligned under the title, like a card game's level row. */
+.stars {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.7cqw;
+  margin: -1.2cqw 0 0;
+}
+
+.star {
+  width: 4.3cqw;
+  height: 4.3cqw;
+  fill: var(--color-accent);
+  stroke: var(--color-ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0.25cqw 0 rgb(27 25 21 / 0.25));
 }
 
 .title[data-long] {
@@ -399,23 +353,23 @@
   opacity: 1;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .card {
-    transform: none;
-    transition: none;
-  }
+/* Reduced animation: set on <html> by MotionPreference (system setting, or the in-app
+   toggle), rather than the media query directly, so people can choose for Wishdeck alone. */
+:global(html[data-motion="reduced"]) .card {
+  transform: none;
+  transition: none;
+}
 
-  .card[data-rarity="holo"] .frame,
-  .card[data-rarity="holo"] .strip,
-  .card[data-rarity="holo"] .tier {
-    animation: none;
-  }
+:global(html[data-motion="reduced"]) .card[data-rarity="holo"] .frame,
+:global(html[data-motion="reduced"]) .card[data-rarity="holo"] .strip,
+:global(html[data-motion="reduced"]) .card[data-rarity="holo"] .tier {
+  animation: none;
+}
 
-  .glare {
-    display: none;
-  }
+:global(html[data-motion="reduced"]) .glare {
+  display: none;
+}
 
-  .card[data-tilting] .foil {
-    opacity: 0.12;
-  }
+:global(html[data-motion="reduced"]) .card[data-tilting] .foil {
+  opacity: 0.12;
 }

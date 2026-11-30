@@ -78,15 +78,20 @@ export async function cardsFor(picks: SQL): Promise<CardData[]> {
  * a deep discount and the longest title in the catalog. Used by the /design page.
  */
 export function getSpecimenCards(): Promise<CardData[]> {
+  // One game from each rarity band (ADR 0019: rarity = rank by review count), plus a free
+  // game, a deep discount and the longest well-known title.
   return cardsFor(sql`
-    with listed as (select * from games where delisted_at is null)
-    (select appid, 1 as slot from listed where review_score = 9 order by popularity_rank limit 2)
-    union all (select appid, 2 from listed where review_score = 8 and not is_free order by popularity_rank limit 1)
-    union all (select appid, 3 from listed where discount_pct >= 50 order by popularity_rank limit 1)
-    union all (select appid, 4 from listed where is_free order by popularity_rank limit 1)
-    union all (select appid, 5 from listed where review_score in (6, 7) order by popularity_rank limit 1)
-    union all (select appid, 6 from listed where review_score = 5 order by popularity_rank limit 1)
-    union all (select appid, 7 from listed where review_score <= 4 order by popularity_rank limit 1)
+    with listed as (
+      select g.*, g.popularity_rank::float / count(*) over () as share
+      from games g where g.delisted_at is null
+    )
+    (select appid, 1 as slot from listed where share > 0.92 and review_score >= 8 order by popularity_rank limit 1)
+    union all (select appid, 2 from listed where share > 0.75 and share <= 0.92 and review_score >= 8 order by popularity_rank limit 1)
+    union all (select appid, 3 from listed where share > 0.5 and share <= 0.75 order by popularity_rank limit 1)
+    union all (select appid, 4 from listed where share > 0.25 and share <= 0.5 order by popularity_rank limit 1)
+    union all (select appid, 5 from listed where share <= 0.25 order by popularity_rank limit 1)
+    union all (select appid, 6 from listed where discount_pct >= 50 order by popularity_rank limit 1)
+    union all (select appid, 7 from listed where is_free order by popularity_rank limit 1)
     union all (select appid, 8 from listed where popularity_rank <= 1500 order by length(name) desc, popularity_rank limit 1)
   `);
 }
