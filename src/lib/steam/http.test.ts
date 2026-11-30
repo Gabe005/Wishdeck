@@ -48,6 +48,22 @@ describe("steamGetJson", () => {
     });
   });
 
+  it("retries when the connection drops halfway through the body (not 'not JSON')", async () => {
+    const brokenBody = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"ok": tr'));
+        controller.error(new Error("terminated"));
+      },
+    });
+    fetchMock
+      .mockResolvedValueOnce(new Response(brokenBody, { status: 200 }))
+      .mockResolvedValueOnce(json({ ok: true }));
+    await expect(steamGetJson(SECRET_URL, schema, { label: "Test" })).resolves.toEqual({
+      ok: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("does not retry errors that retrying can't fix (403)", async () => {
     fetchMock.mockResolvedValue(json({}, 403));
     await expect(steamGetJson(SECRET_URL, schema, { label: "Test" })).rejects.toThrow(
@@ -57,7 +73,8 @@ describe("steamGetJson", () => {
   });
 
   it("gives up after maxAttempts", async () => {
-    fetchMock.mockResolvedValue(json({}, 500));
+    // A fresh Response per call: a body can only be read once.
+    fetchMock.mockImplementation(async () => json({}, 500));
     await expect(
       steamGetJson(SECRET_URL, schema, { label: "Test", maxAttempts: 3 }),
     ).rejects.toThrow(/gave up after 3 attempts \(HTTP 500\)/);

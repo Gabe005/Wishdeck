@@ -15,6 +15,9 @@ export interface CatalogRules {
 }
 
 export const DEFAULT_RULES: CatalogRules = {
+  // Target: a catalog of 10-20k games (ADR 0014). The first full scan (2026-11-30) at
+  // >=1,000 reviews gave 8,193 games; its counts put >=500 at ~12,400. (An earlier sample
+  // said ~14k at 1,000, but its shuffle was biased; see build guide 01.)
   minReviews: 500,
   minTags: 5,
   excludedDescriptorIds: [3],

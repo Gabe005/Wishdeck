@@ -72,7 +72,9 @@ export interface AppListOptions {
 export async function* iterateAppList({
   apiKey,
   modifiedSince,
-  pageSize = 50_000,
+  // 50,000 per page is allowed, but those pages are ~5 MB and one stalled for minutes in
+  // testing. 10,000 (~1 MB) keeps each request comfortably inside its timeout.
+  pageSize = 10_000,
 }: AppListOptions): AsyncGenerator<AppListEntry[]> {
   let lastAppId: number | undefined;
   for (let page = 1; ; page++) {
@@ -89,7 +91,7 @@ export async function* iterateAppList({
     const body = await steamGetJson(
       `${API}/IStoreService/GetAppList/v1/?${params}`,
       appListResponseSchema,
-      { label: `GetAppList (page ${page})` },
+      { label: `GetAppList (page ${page})`, timeoutMs: 60_000 },
     );
     const { apps, have_more_results: hasMore, last_appid } = body.response;
     if (apps.length > 0) yield apps;

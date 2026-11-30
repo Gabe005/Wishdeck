@@ -66,11 +66,17 @@ export async function steamGetJson<Schema extends z.ZodType>(
     await waitForTurn();
 
     let response: Response;
+    let text: string;
     try {
       response = await fetch(url, {
         headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
         signal: AbortSignal.timeout(timeoutMs),
       });
+      // Download the whole body inside the same try: the timeout also covers the download,
+      // and a timeout or dropped connection halfway through is a network problem to retry,
+      // not a malformed response. (Found the hard way: a slow 5 MB app-list page timed out
+      // mid-download and was misreported as "not JSON".)
+      text = await response.text();
     } catch (error) {
       // Timeouts, DNS failures, dropped connections: worth another try.
       lastProblem = `network error: ${error instanceof Error ? error.message : String(error)}`;
@@ -87,9 +93,10 @@ export async function steamGetJson<Schema extends z.ZodType>(
 
     let body: unknown;
     try {
-      body = await response.json();
+      body = JSON.parse(text);
     } catch {
-      // Steam sometimes answers with an HTML page instead of JSON (see docs/steam-api.md).
+      // A complete response that isn't JSON. Steam's appreviews endpoint answers with an
+      // HTML page, for example (see docs/steam-api.md). Retrying won't change that.
       throw new SteamRequestError(`${label}: response was not JSON`, response.status);
     }
 
