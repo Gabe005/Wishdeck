@@ -1,0 +1,194 @@
+/* ── Typeface pairings (compared here; one wins and moves to the root layout) ───────── */
+
+.specimen[data-pairing="poster"] {
+  --font-display: var(--font-big-shoulders), Impact, sans-serif;
+  --display-weight: 800;
+  --display-axes: normal;
+  --display-tracking: 0.005em;
+  --font-sans: var(--font-public-sans), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+}
+
+.specimen[data-pairing="arcade"] {
+  --font-display: var(--font-anton), Impact, sans-serif;
+  --display-weight: 400;
+  --display-axes: normal;
+  --display-tracking: 0.012em;
+  --font-sans: var(--font-instrument-sans), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+.specimen[data-pairing="archive"] {
+  --font-display: var(--font-archivo), "Arial Narrow", sans-serif;
+  --display-weight: 800;
+  --display-axes: "wdth" 62;
+  --display-tracking: -0.005em;
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-mono: var(--font-martian-mono), ui-monospace, monospace;
+}
+
+/* ── Page: plain and quiet around the cards (ADR 0009, rule 5) ──────────────────────── */
+
+.page {
+  min-height: 100dvh;
+  padding: clamp(24px, 5vw, 64px) clamp(16px, 4vw, 48px) 80px;
+  background-color: var(--color-table);
+  background-image: radial-gradient(ellipse at 50% -10%, rgb(255 255 255 / 0.06), transparent 60%);
+}
+
+.loading {
+  font-family: var(--font-mono);
+  color: rgb(233 228 218 / 0.6);
+}
+
+.specimen {
+  max-width: 1440px;
+  margin: 0 auto;
+  font-family: var(--font-sans);
+  color: var(--color-chalk);
+}
+
+.header {
+  max-width: 680px;
+  margin-bottom: clamp(32px, 5vw, 56px);
+}
+
+.kicker {
+  margin: 0 0 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(233 228 218 / 0.55);
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-variation-settings: var(--display-axes);
+  font-size: clamp(44px, 8vw, 84px);
+  line-height: 0.9;
+  letter-spacing: var(--display-tracking);
+  text-transform: uppercase;
+}
+
+.lede {
+  margin: 18px 0 28px;
+  font-size: 17px;
+  line-height: 1.55;
+  color: rgb(233 228 218 / 0.78);
+}
+
+.pairings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pairing {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid rgb(233 228 218 / 0.18);
+  border-radius: 10px;
+  text-decoration: none;
+  color: inherit;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.pairing:hover {
+  border-color: rgb(233 228 218 / 0.45);
+}
+
+.pairing:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.pairing[aria-current="page"] {
+  border-color: var(--color-chalk);
+  background: rgb(233 228 218 / 0.08);
+}
+
+.pairingName {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pairingFonts {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgb(233 228 218 / 0.6);
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(28px, 4vw, 48px) clamp(20px, 3vw, 40px);
+}
+
+.legend {
+  max-width: 680px;
+  margin: clamp(48px, 7vw, 88px) auto 0;
+}
+
+.legendTitle {
+  margin: 0 0 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(233 228 218 / 0.55);
+}
+
+.legendList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legendItem {
+  display: grid;
+  grid-template-columns: 28px 80px 1fr;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+}
+
+.swatch {
+  width: 28px;
+  height: 18px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.3);
+}
+
+.legendItem[data-rarity="holo"] .swatch {
+  background: linear-gradient(115deg, #a9ecff, #e3c2ff, #ffd7ae, #c5ffd8, #a9c4ff, #ffc4e5);
+}
+.legendItem[data-rarity="gold"] .swatch {
+  background: linear-gradient(135deg, #a97f25, #f4e3a1, #c9a344);
+}
+.legendItem[data-rarity="silver"] .swatch {
+  background: linear-gradient(135deg, #858a93, #f6f7f9, #bfc4cb);
+}
+.legendItem[data-rarity="bronze"] .swatch {
+  background: linear-gradient(135deg, #7d4a22, #e5b386, #a86a37);
+}
+.legendItem[data-rarity="common"] .swatch {
+  background: linear-gradient(135deg, #2b2924, #45413a);
+}
+
+.legendName {
+  font-weight: 600;
+}
+
+.legendRating {
+  color: rgb(233 228 218 / 0.7);
+}
