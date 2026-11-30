@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status: planned design.** Written before any code exists, and updated at the end of each milestone to match what was actually built. Anything that differs from this plan gets a decision record.
+> **Status:** updated at the end of each milestone to match what was actually built. **Built so far:** M0 (app, database connection, CI, deploys) and M1 (the catalog pipeline and its tables). The deck, sign-in, recommender and Gamer Type parts are still the plan. Anything that differs from the plan gets a decision record.
 
 ## The system in one picture
 
@@ -23,9 +23,8 @@ flowchart LR
   end
 
   DB[(Neon Postgres)]
-  SAPI[Steam Web API]
-  STORE[Steam store endpoints]
-  SPY[SteamSpy]
+  SAPI[Steam Web API<br/>player data]
+  STORE[Steam store APIs<br/>GetAppList, GetItems, GetTagList]
   OID[Steam OpenID login]
 
   UI <-->|HTTPS| APP
@@ -38,29 +37,28 @@ flowchart LR
   AUTH <--> OID
   APP -->|library + wishlist import| SAPI
   ING --> STORE
-  ING --> SPY
   ING --> DB
   UI -->|tap a card| SC
 ```
 
 There are **two separate paths for Steam data**, and that split is the most important idea here:
 
-1. **The catalog path (offline, nightly).** A script running on GitHub Actions slowly collects _game_ data (names, banners, prices, reviews, tags) into our own database. Users never wait on it, and it's the only thing that talks to the strictly rate-limited store endpoints.
+1. **The catalog path (offline, nightly).** A script running on GitHub Actions collects _game_ data (names, banners, prices, reviews, tags) into our own database, 200 games per Steam call. Users never wait on it.
 2. **The player path (live, on sign-in).** When someone signs in, the server fetches _their_ data (profile, library, wishlist) from the official Steam Web API. That's a few calls per user, well within the limits.
 
 So when you swipe, nothing calls Steam at all. Cards come from our database, which is why they load instantly.
 
 ## Components
 
-| Component         | Where it runs                                       | Job                                                            | Decision                                                                                                       |
-| ----------------- | --------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Web app (UI)      | Browser                                             | Swipe deck, want-list binder, Gamer Type card                  | [0001](decisions/0001-platform-responsive-web.md), [0009](decisions/0009-visual-direction-collectible-card.md) |
-| Next.js server    | Vercel functions                                    | Renders pages, serves the deck, records swipes, holds secrets  | [0002](decisions/0002-stack-nextjs-typescript.md)                                                              |
-| Steam sign-in     | Next.js server                                      | OpenID 2.0 login, sessions, merging guest data into an account | [0004](decisions/0004-accounts-guest-first-steam-optional.md)                                                  |
-| Recommender       | Next.js server (in memory)                          | Ranks games for one user from tag vectors                      | [0006](decisions/0006-recommender-tag-vectors.md)                                                              |
-| Gamer Type engine | Next.js server                                      | Computes stats, picks an archetype, fills in the copy          | [0007](decisions/0007-gamer-type-handwritten-archetypes.md)                                                    |
-| Catalog ingestion | GitHub Actions (and locally for the first backfill) | Builds and refreshes the game catalog                          | [0005](decisions/0005-catalog-prebuilt-ingestion.md)                                                           |
-| Postgres          | Neon                                                | The single source of truth for games, users, swipes            | [0008](decisions/0008-hosting-vercel-neon.md)                                                                  |
+| Component         | Where it runs                                         | Job                                                            | Decision                                                                                                       |
+| ----------------- | ----------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Web app (UI)      | Browser                                               | Swipe deck, want-list binder, Gamer Type card                  | [0001](decisions/0001-platform-responsive-web.md), [0009](decisions/0009-visual-direction-collectible-card.md) |
+| Next.js server    | Vercel functions                                      | Renders pages, serves the deck, records swipes, holds secrets  | [0002](decisions/0002-stack-nextjs-typescript.md)                                                              |
+| Steam sign-in     | Next.js server                                        | OpenID 2.0 login, sessions, merging guest data into an account | [0004](decisions/0004-accounts-guest-first-steam-optional.md)                                                  |
+| Recommender       | Next.js server (in memory)                            | Ranks games for one user from tag vectors                      | [0006](decisions/0006-recommender-tag-vectors.md)                                                              |
+| Gamer Type engine | Next.js server                                        | Computes stats, picks an archetype, fills in the copy          | [0007](decisions/0007-gamer-type-handwritten-archetypes.md)                                                    |
+| Catalog ingestion | GitHub Actions (`pnpm ingest`, also runnable locally) | Builds and refreshes the game catalog                          | [0005](decisions/0005-catalog-prebuilt-ingestion.md), [0014](decisions/0014-catalog-from-steam-getitems.md)    |
+| Postgres          | Neon                                                  | The single source of truth for games, users, swipes            | [0008](decisions/0008-hosting-vercel-neon.md)                                                                  |
 
 ## Key flows
 
@@ -107,22 +105,28 @@ sequenceDiagram
   S-->>B: back to the deck, now personalized
 ```
 
-### Nightly catalog refresh
+### Catalog ingestion (built in M1)
 
 ```mermaid
 flowchart TD
-  A[Seed list: popular game IDs from SteamSpy] --> B{Pick the stalest games}
-  B --> C[Store appdetails: name, banner, price, summary]
-  B --> D[Store appreviews: review summary]
-  B --> E[SteamSpy: user tags + vote counts]
-  C & D & E --> F[Validate with Zod + normalize]
-  F --> G[(Upsert into Postgres)]
-  G --> H[Recompute tag IDF + game vectors]
+  A[GetAppList: every game ID<br/>full scan, or only those changed since last run] --> B[Batches of 200 IDs]
+  B --> C[GetItems: name, art, price, reviews, tags]
+  C --> D[Validate with Zod]
+  D --> E{Catalog rules:<br/>game, visible, not adult-only,<br/>5+ tags, 1,000+ reviews}
+  E -->|qualifies| F[(Upsert only changed rows)]
+  E -->|no longer qualifies| G[(Mark delisted)]
+  F --> H[Save resume cursor]
+  G --> H
+  H -->|next batch| B
+  H -->|all done| I[Derive: tag IDF, tag scores, popularity ranks]
 ```
 
-## Data model (draft)
+- **Full scan** (`pnpm ingest full`, Sundays): every game on Steam. It saves a cursor after each batch, so a killed run resumes where it stopped.
+- **Nightly** (`pnpm ingest`, every day): only games Steam changed since the last run, plus a price and review refresh for every catalog game.
 
-Finalized in M1 (catalog tables) and M3 (user tables).
+## Data model
+
+The catalog tables (top) were built in M1. The user tables (bottom) are still the plan for M2–M3.
 
 ```mermaid
 erDiagram
@@ -142,27 +146,37 @@ erDiagram
     text name
     text short_description
     text header_image
-    int price_cents
-    int discount_pct
+    text capsule_image "portrait art, may be null"
     bool is_free
-    text review_desc
-    int review_pct
-    int review_total
-    int popularity_rank
-    timestamptz details_at
-    timestamptz reviews_at
-    timestamptz tags_at
+    int price_cents "US, null if free"
+    int original_price_cents "set when discounted"
+    smallint discount_pct
+    int review_count
+    smallint review_pct
+    smallint review_score "1-9, drives rarity"
+    text review_label
+    timestamptz released_at
+    int_array content_descriptor_ids
+    int popularity_rank "1 = most reviewed"
+    timestamptz delisted_at "null while listed"
+    timestamptz created_at
+    timestamptz updated_at "changes only when data does"
   }
   tags {
     int id PK
     text name
+    int game_count
     float idf
   }
   game_tags {
-    int appid FK
-    int tag_id FK
-    int votes
-    float weight
+    int appid PK,FK
+    int tag_id PK,FK
+    int weight "Steam's raw weight"
+    float score "normalized, for the recommender"
+  }
+  ingest_state {
+    text key PK
+    jsonb value "resume cursor, last run times"
   }
   users {
     uuid id PK

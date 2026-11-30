@@ -6,20 +6,20 @@ All of Wishdeck's data about games and players comes from the sources below. Loo
 
 ## At a glance
 
-| Source                             | We use it for                                                             | Needs our API key?         | Verified (2026-11-30)                            |
-| ---------------------------------- | ------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------ |
-| `IStoreService/GetAppList/v1`      | The list of every game's ID (the catalog's seed list)                     | **Yes** (HTTP 403 without) | Key requirement confirmed; full call in M1 build |
-| `IStoreBrowseService/GetItems/v1`  | **Everything on a card**, plus tags and reviews, up to 250 games per call | No                         | ✓ Works                                          |
-| `IStoreService/GetTagList/v1`      | Tag ID → name (446 tags)                                                  | No                         | ✓ Works                                          |
-| Store `api/appdetails`             | Fallback for one game's details                                           | No                         | ✓ Works (one game per call)                      |
-| Store `appreviews`                 | Not used                                                                  | No                         | ✗ Returned the HTML store page, not JSON         |
-| SteamSpy API                       | Not used ([ADR 0014](decisions/0014-catalog-from-steam-getitems.md))      | No                         | ✓ Works                                          |
-| `ISteamApps/GetAppList/v2`         | Not used                                                                  | No                         | ✗ HTTP 404: retired                              |
-| Sign in through Steam (OpenID 2.0) | Knowing who the user is (SteamID64)                                       | No                         | Milestone 3                                      |
-| `ISteamUser/GetPlayerSummaries/v2` | Name, avatar, profile visibility                                          | Yes                        | Milestone 3                                      |
-| `IPlayerService/GetOwnedGames/v1`  | Library + playtime                                                        | Yes                        | Milestone 3                                      |
-| `IWishlistService/GetWishlist/v1`  | Reading the user's Steam wishlist                                         | No                         | Milestone 3                                      |
-| `steam://` links + store URLs      | Opening a game from a card                                                | No                         | Milestone 2                                      |
+| Source                             | We use it for                                                             | Needs our API key?         | Verified (2026-11-30)                    |
+| ---------------------------------- | ------------------------------------------------------------------------- | -------------------------- | ---------------------------------------- |
+| `IStoreService/GetAppList/v1`      | The list of every game's ID (the catalog's seed list)                     | **Yes** (HTTP 403 without) | ✓ Works (202,904 games)                  |
+| `IStoreBrowseService/GetItems/v1`  | **Everything on a card**, plus tags and reviews, up to 250 games per call | No                         | ✓ Works                                  |
+| `IStoreService/GetTagList/v1`      | Tag ID → name (446 tags)                                                  | No                         | ✓ Works                                  |
+| Store `api/appdetails`             | Fallback for one game's details                                           | No                         | ✓ Works (one game per call)              |
+| Store `appreviews`                 | Not used                                                                  | No                         | ✗ Returned the HTML store page, not JSON |
+| SteamSpy API                       | Not used ([ADR 0014](decisions/0014-catalog-from-steam-getitems.md))      | No                         | ✓ Works                                  |
+| `ISteamApps/GetAppList/v2`         | Not used                                                                  | No                         | ✗ HTTP 404: retired                      |
+| Sign in through Steam (OpenID 2.0) | Knowing who the user is (SteamID64)                                       | No                         | Milestone 3                              |
+| `ISteamUser/GetPlayerSummaries/v2` | Name, avatar, profile visibility                                          | Yes                        | Milestone 3                              |
+| `IPlayerService/GetOwnedGames/v1`  | Library + playtime                                                        | Yes                        | Milestone 3                              |
+| `IWishlistService/GetWishlist/v1`  | Reading the user's Steam wishlist                                         | No                         | Milestone 3                              |
+| `steam://` links + store URLs      | Opening a game from a card                                                | No                         | Milestone 2                              |
 
 ## Where each card field comes from
 
@@ -57,12 +57,21 @@ At 200 games per call, refreshing the whole catalog every night takes under 100 
 
 ### `IStoreService/GetAppList/v1`
 
-`GET https://api.steampowered.com/IStoreService/GetAppList/v1/?key=…&include_games=true&max_results=50000&last_appid=<n>&if_modified_since=<unix time>`
+`GET https://api.steampowered.com/IStoreService/GetAppList/v1/?key=…&include_games=true&max_results=10000&last_appid=<n>&if_modified_since=<unix time>`
 
-- Returns app IDs page by page. Pass the last ID you received as `last_appid` to get the next page.
+- Returns `response.apps[]` (`appid`, `name`, `last_modified`), plus `have_more_results` and `last_appid`. Pass `last_appid` back to get the next page.
 - `include_games=true` limits the list to games (no DLC, soundtracks, videos).
 - `if_modified_since` returns only apps changed since that time, which is what lets the nightly run skip everything that hasn't changed.
-- **Verified so far:** without a key it returns HTTP 403. The parameter names above come from Steam's docs. They, and the response shape, get checked in the M1 build once the key is set.
+
+**Verified (2026-11-30):**
+
+| Test                               | Result                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| No key                             | HTTP 403                                                                                               |
+| All games, pages of 10,000         | **202,904 games** in 21 pages, 190 s                                                                   |
+| Pages of 50,000                    | Allowed, but about 5 MB each; one page **stalled for minutes**. We use 10,000 with a 60-second timeout |
+| `if_modified_since` = 24 hours ago | 1,879 games                                                                                            |
+| `if_modified_since` = 1 hour ago   | 123 games                                                                                              |
 
 ### `IStoreBrowseService/GetItems/v1`
 
