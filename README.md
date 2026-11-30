@@ -2,7 +2,7 @@
 
 Swipe through Steam games like a deck of cards. Swipe right to want a game, left to pass. The more you swipe, the better the deck learns your taste. Your library and want list also reveal your **Gamer Type**.
 
-**Status:** Milestone 0 (project setup) is built and in review. See the [roadmap](docs/roadmap.md) and the [setup chapter](docs/build-guide/00-setup.md).
+**Status:** Milestone 0 (project setup) is done and deployed. Milestone 1 (the Steam game catalog) is in progress. See the [roadmap](docs/roadmap.md) and the [setup chapter](docs/build-guide/00-setup.md).
 
 ## Run it locally
 

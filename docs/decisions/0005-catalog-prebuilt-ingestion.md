@@ -1,6 +1,6 @@
 # 0005. Pre-build the game catalog in our own database
 
-- **Status:** Accepted
+- **Status:** Accepted. The seed list, pipeline, schedule and backfill parts are superseded by [0014](0014-catalog-from-steam-getitems.md).
 - **Date:** 2026-11-30
 
 ## Context

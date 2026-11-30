@@ -1,0 +1,93 @@
+import { z } from "zod";
+
+/**
+ * The shapes of Steam's responses, written from real responses (see __fixtures__/ and
+ * docs/steam-api.md). Fields we don't use are ignored; fields Steam sometimes omits are
+ * optional.
+ */
+
+// Steam sends prices in cents as strings ("1499"). Coerce them to numbers.
+const cents = z.coerce.number().int().nonnegative();
+
+/** One item from IStoreBrowseService/GetItems. */
+export const storeItemSchema = z.object({
+  /** The ID we asked for. Present even when the app doesn't exist. */
+  id: z.number().int(),
+  /** 0 when the app doesn't exist. */
+  appid: z.number().int(),
+  /** 1 = found. Unknown IDs came back as 15. */
+  success: z.number().int(),
+  visible: z.boolean().optional(),
+  name: z.string().optional(),
+  /** 0 = game. */
+  type: z.number().int().optional(),
+  is_free: z.boolean().optional(),
+  tags: z.array(z.object({ tagid: z.number().int(), weight: z.number() })).optional(),
+  /** Missing entirely when a game has none. */
+  content_descriptorids: z.array(z.number().int()).optional(),
+  reviews: z
+    .object({
+      summary_filtered: z
+        .object({
+          review_count: z.number().int().nonnegative(),
+          percent_positive: z.number().int(),
+          review_score: z.number().int(),
+          review_score_label: z.string(),
+        })
+        .optional(),
+    })
+    .optional(),
+  basic_info: z.object({ short_description: z.string().optional() }).optional(),
+  assets: z
+    .object({
+      /** e.g. "steam/apps/413150/${FILENAME}?t=1786554168" */
+      asset_url_format: z.string(),
+      header: z.string().optional(),
+      library_capsule: z.string().optional(),
+    })
+    .optional(),
+  release: z.object({ steam_release_date: z.number().int().optional() }).optional(),
+  /** Missing for free games. */
+  best_purchase_option: z
+    .object({
+      final_price_in_cents: cents,
+      original_price_in_cents: cents.optional(),
+      discount_pct: z.number().int().optional(),
+    })
+    .optional(),
+});
+export type StoreItem = z.infer<typeof storeItemSchema>;
+
+/**
+ * The GetItems envelope. Items are validated one by one in client.ts, so a single odd item
+ * doesn't throw away the other 199 in its batch.
+ */
+export const getItemsResponseSchema = z.object({
+  response: z.object({ store_items: z.array(z.unknown()).default([]) }),
+});
+
+/** IStoreService/GetTagList: tag ID -> English name. */
+export const tagListResponseSchema = z.object({
+  response: z.object({
+    tags: z.array(z.object({ tagid: z.number().int(), name: z.string() })),
+  }),
+});
+export type SteamTag = z.infer<typeof tagListResponseSchema>["response"]["tags"][number];
+
+/** IStoreService/GetAppList: one page of app IDs. */
+export const appListResponseSchema = z.object({
+  response: z.object({
+    apps: z
+      .array(
+        z.object({
+          appid: z.number().int(),
+          name: z.string().optional(),
+          last_modified: z.number().int().optional(),
+        }),
+      )
+      .default([]),
+    have_more_results: z.boolean().optional(),
+    last_appid: z.number().int().optional(),
+  }),
+});
+export type AppListEntry = z.infer<typeof appListResponseSchema>["response"]["apps"][number];

@@ -10,19 +10,20 @@ These docs have two readers. One is **you**, building and maintaining the app. T
 4. [Decision records](decisions/README.md): each big choice, the options we weighed (with pros and cons), and why we picked one.
 5. **Build guide** (`build-guide/`): one chapter per milestone, written while that milestone is built. It gives the steps, a walkthrough of the code, how to check it works, and what can go wrong.
    - [00. Project setup](build-guide/00-setup.md)
+   - [01. The Steam catalog](build-guide/01-steam-catalog.md)
 
 ## What exists now, and what comes later
 
-| Doc                          | Status                                                          |
-| ---------------------------- | --------------------------------------------------------------- |
-| Roadmap                      | Written                                                         |
-| Architecture                 | Draft of the planned design, updated at each milestone          |
-| Steam data sources           | Draft from research; each endpoint gets verified in Milestone 1 |
-| Decision records 0001–0013   | Written                                                         |
-| Build guide chapters         | 00 (setup) written; one more per milestone                      |
-| Design system (`design.md`)  | Milestone 2                                                     |
-| Code tour                    | After Milestone 2                                               |
-| Glossary and lessons learned | Grow over time; finished in Milestone 6                         |
+| Doc                          | Status                                                             |
+| ---------------------------- | ------------------------------------------------------------------ |
+| Roadmap                      | Written                                                            |
+| Architecture                 | M0–M1 parts built and current; the rest is still the plan          |
+| Steam data sources           | Catalog endpoints verified by the M1 spike; player endpoints in M3 |
+| Decision records 0001–0014   | Written                                                            |
+| Build guide chapters         | 00 (setup) and 01 (Steam catalog) written; one more per milestone  |
+| Design system (`design.md`)  | Milestone 2                                                        |
+| Code tour                    | After Milestone 2                                                  |
+| Glossary and lessons learned | Grow over time; finished in Milestone 6                            |
 
 ## Conventions
 
