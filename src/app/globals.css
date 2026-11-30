@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+/*
+ * Placeholder tokens until the design system lands in Milestone 2 (docs/decisions/0009).
+ * Print colors, not screen colors: card stock and ink.
+ */
+@theme {
+  --color-stock: #f4efe6;
+  --color-ink: #1b1a17;
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, monospace;
+}
+
+body {
+  background: var(--color-stock);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
