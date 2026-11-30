@@ -13,16 +13,16 @@ These docs have two readers. One is **you**, building and maintaining the app. T
 
 ## What exists now, and what comes later
 
-| Doc                          | Status                                                          |
-| ---------------------------- | --------------------------------------------------------------- |
-| Roadmap                      | Written                                                         |
-| Architecture                 | Draft of the planned design, updated at each milestone          |
-| Steam data sources           | Draft from research; each endpoint gets verified in Milestone 1 |
-| Decision records 0001–0013   | Written                                                         |
-| Build guide chapters         | 00 (setup) written; one more per milestone                      |
-| Design system (`design.md`)  | Milestone 2                                                     |
-| Code tour                    | After Milestone 2                                               |
-| Glossary and lessons learned | Grow over time; finished in Milestone 6                         |
+| Doc                          | Status                                                             |
+| ---------------------------- | ------------------------------------------------------------------ |
+| Roadmap                      | Written                                                            |
+| Architecture                 | Draft of the planned design, updated at each milestone             |
+| Steam data sources           | Catalog endpoints verified by the M1 spike; player endpoints in M3 |
+| Decision records 0001–0014   | Written                                                            |
+| Build guide chapters         | 00 (setup) written; one more per milestone                         |
+| Design system (`design.md`)  | Milestone 2                                                        |
+| Code tour                    | After Milestone 2                                                  |
+| Glossary and lessons learned | Grow over time; finished in Milestone 6                            |
 
 ## Conventions
 

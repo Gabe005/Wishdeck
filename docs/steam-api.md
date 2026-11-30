@@ -2,48 +2,166 @@
 
 All of Wishdeck's data about games and players comes from the sources below. Look here for any endpoint's details, limits and gotchas.
 
-> **Status: written from research, before any code exists.** In Milestone 1 each endpoint gets called for real and its response checked against our Zod schema, and the **Verified** column is updated with a link to a saved sample response. Until then, treat these details (rate limits especially) as "believed true".
+> **Status:** the catalog endpoints were **called for real on 2026-11-30** (the Milestone 1 spike), and what they actually returned is recorded below. The player endpoints (sign-in, library, wishlist) are still "from research" until Milestone 3 verifies them.
 
 ## At a glance
 
-| Source                             | We use it for                                          | Needs our API key? | Needs a public profile? | Verified |
-| ---------------------------------- | ------------------------------------------------------ | ------------------ | ----------------------- | -------- |
-| Sign in through Steam (OpenID 2.0) | Knowing who the user is (SteamID64)                    | No                 | No                      | Not yet  |
-| `ISteamUser/GetPlayerSummaries/v2` | Name, avatar, profile visibility                       | Yes                | Partly                  | Not yet  |
-| `IPlayerService/GetOwnedGames/v1`  | Library + playtime                                     | Yes                | Yes ("Game details")    | Not yet  |
-| `IWishlistService/GetWishlist/v1`  | Reading the user's Steam wishlist                      | No                 | Yes                     | Not yet  |
-| Store `api/appdetails`             | Name, banner, price, summary, genres                   | No                 | n/a                     | Not yet  |
-| Store `appreviews`                 | Review score summary                                   | No                 | n/a                     | Not yet  |
-| SteamSpy API                       | User tags with vote counts; seed list of popular games | No                 | n/a                     | Not yet  |
-| `steam://` links + store URLs      | Opening a game from a card                             | No                 | n/a                     | Not yet  |
+| Source                             | We use it for                                                             | Needs our API key?         | Verified (2026-11-30)                            |
+| ---------------------------------- | ------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------ |
+| `IStoreService/GetAppList/v1`      | The list of every game's ID (the catalog's seed list)                     | **Yes** (HTTP 403 without) | Key requirement confirmed; full call in M1 build |
+| `IStoreBrowseService/GetItems/v1`  | **Everything on a card**, plus tags and reviews, up to 250 games per call | No                         | ✓ Works                                          |
+| `IStoreService/GetTagList/v1`      | Tag ID → name (446 tags)                                                  | No                         | ✓ Works                                          |
+| Store `api/appdetails`             | Fallback for one game's details                                           | No                         | ✓ Works (one game per call)                      |
+| Store `appreviews`                 | Not used                                                                  | No                         | ✗ Returned the HTML store page, not JSON         |
+| SteamSpy API                       | Not used ([ADR 0014](decisions/0014-catalog-from-steam-getitems.md))      | No                         | ✓ Works                                          |
+| `ISteamApps/GetAppList/v2`         | Not used                                                                  | No                         | ✗ HTTP 404: retired                              |
+| Sign in through Steam (OpenID 2.0) | Knowing who the user is (SteamID64)                                       | No                         | Milestone 3                                      |
+| `ISteamUser/GetPlayerSummaries/v2` | Name, avatar, profile visibility                                          | Yes                        | Milestone 3                                      |
+| `IPlayerService/GetOwnedGames/v1`  | Library + playtime                                                        | Yes                        | Milestone 3                                      |
+| `IWishlistService/GetWishlist/v1`  | Reading the user's Steam wishlist                                         | No                         | Milestone 3                                      |
+| `steam://` links + store URLs      | Opening a game from a card                                                | No                         | Milestone 2                                      |
 
 ## Where each card field comes from
 
-| The card shows                             | Source                                   | Refreshed |
-| ------------------------------------------ | ---------------------------------------- | --------- |
-| Name                                       | appdetails `name`                        | Weekly    |
-| Banner                                     | appdetails `header_image` (460×215)      | Weekly    |
-| Review score                               | appreviews `query_summary`               | Weekly    |
-| Price / discount                           | appdetails `price_overview`, `is_free`   | Daily     |
-| Summary                                    | appdetails `short_description`           | Weekly    |
-| Tags (for recommendations + the type line) | SteamSpy `tags`                          | Monthly   |
-| Tap target                                 | `steam://store/<appid>` or the store URL | n/a       |
+Everything comes from one `GetItems` call ([details below](#istorebrowseservicegetitemsv1)):
+
+| The card shows                  | `GetItems` field                                                                                         | Refreshed |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- | --------- |
+| Name                            | `name`                                                                                                   | Nightly   |
+| Banner                          | `assets.header`, built into a full URL with `assets.asset_url_format`                                    | Nightly   |
+| Review score                    | `reviews.summary_filtered` (`review_score_label`, `percent_positive`, `review_count`)                    | Nightly   |
+| Price / discount                | `best_purchase_option` (`final_price_in_cents`, `original_price_in_cents`, `discount_pct`), or `is_free` | Nightly   |
+| Summary                         | `basic_info.short_description`                                                                           | Nightly   |
+| Tags (type line + recommender)  | `tags[]` as `{tagid, weight}`, named by `GetTagList`                                                     | Nightly   |
+| Serial number (popularity rank) | Rank by `reviews.summary_filtered.review_count`                                                          | Nightly   |
+| Tap target                      | `steam://store/<appid>` or the store URL                                                                 | n/a       |
+
+At 200 games per call, refreshing the whole catalog every night takes under 100 calls.
 
 ## What Steam doesn't let us do
 
 - **Add a game to someone's wishlist.** There's no public API for it. Sign in through Steam only proves _who_ you are; it never lets an app act on your account. This is why we have our own want list and a handoff screen: see [ADR 0003](decisions/0003-wishlist-in-app-with-steam-handoff.md).
 - **Read anything from a private profile.** We detect this and tell the user how to fix it.
-- **Know the user's local price** unless we know their country. Version 1 uses US store prices (`cc=us`).
+- **Know the user's local price** unless we know their country. Version 1 uses US store prices (`country_code: "US"`).
 
 ## Our API key
 
-- Get one at <https://steamcommunity.com/dev/apikey>. You need a Steam account that has spent at least $5 ("limited" accounts can't get one).
-- It goes in `.env.local` as `STEAM_API_KEY`, and in Vercel and GitHub Actions as an encrypted secret. Never commit it, and never send it to the browser.
-- The Steam Web API terms (<https://steamcommunity.com/dev/apiterms>) allow up to **100,000 calls per day** per key. We'll use a tiny fraction of that, because only sign-in imports use the key.
+- Get one at <https://steamcommunity.com/dev/apikey>. You need a Steam account that has spent at least $5 ("limited" accounts can't get one). The "domain" field isn't checked; `localhost` is fine.
+- It goes in `.env.local` as `STEAM_API_KEY`, and as an encrypted secret in Vercel and in GitHub Actions. Never commit it, and never send it to the browser.
+- **From Milestone 1** the catalog needs it for `GetAppList`. From Milestone 3, the player imports need it too.
+- The Steam Web API terms (<https://steamcommunity.com/dev/apiterms>) allow up to **100,000 calls per day** per key. A nightly catalog run uses a few hundred.
 
 ---
 
-## Endpoints in detail
+## Catalog endpoints
+
+### `IStoreService/GetAppList/v1`
+
+`GET https://api.steampowered.com/IStoreService/GetAppList/v1/?key=…&include_games=true&max_results=50000&last_appid=<n>&if_modified_since=<unix time>`
+
+- Returns app IDs page by page. Pass the last ID you received as `last_appid` to get the next page.
+- `include_games=true` limits the list to games (no DLC, soundtracks, videos).
+- `if_modified_since` returns only apps changed since that time, which is what lets the nightly run skip everything that hasn't changed.
+- **Verified so far:** without a key it returns HTTP 403. The parameter names above come from Steam's docs. They, and the response shape, get checked in the M1 build once the key is set.
+
+### `IStoreBrowseService/GetItems/v1`
+
+The endpoint the Steam store's own pages use. It isn't documented for third parties, so every response is validated with Zod, and a test locks in its shape using saved real responses.
+
+`GET https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=<url-encoded JSON>`
+
+```json
+{
+  "ids": [{ "appid": 413150 }, { "appid": 1145360 }],
+  "context": { "language": "english", "country_code": "US" },
+  "data_request": {
+    "include_basic_info": true,
+    "include_assets": true,
+    "include_release": true,
+    "include_reviews": true,
+    "include_tag_count": 20
+  }
+}
+```
+
+What came back for Stardew Valley (trimmed):
+
+```json
+{
+  "appid": 413150,
+  "name": "Stardew Valley",
+  "type": 0,
+  "visible": true,
+  "tags": [{ "tagid": 87918, "weight": 859 }, { "tagid": 3964, "weight": 788 }, "...20 tags"],
+  "reviews": {
+    "summary_filtered": {
+      "review_count": 908405,
+      "percent_positive": 98,
+      "review_score": 9,
+      "review_score_label": "Overwhelmingly Positive"
+    }
+  },
+  "best_purchase_option": {
+    "final_price_in_cents": "1499",
+    "formatted_final_price": "$14.99",
+    "...": "..."
+  },
+  "basic_info": { "short_description": "You've inherited your grandfather's old farm plot..." },
+  "assets": {
+    "asset_url_format": "steam/apps/413150/${FILENAME}?t=1786554168",
+    "header": "header.jpg",
+    "library_capsule": "library_600x900.jpg"
+  },
+  "release": { "steam_release_date": 1456509578 }
+}
+```
+
+Tags 87918 and 3964 are "Farming Sim" and "Pixel Graphics" in `GetTagList`. Stardew Valley has no `content_descriptorids` field at all.
+
+**Verified behavior:**
+
+| Test      | Result                                                             |
+| --------- | ------------------------------------------------------------------ |
+| 5 games   | ✓ 0.3 s                                                            |
+| 100 games | ✓ all 100 returned, each with ≥5 tags and a review summary (3.0 s) |
+| 250 games | ✓ all 250 returned (1.1 s, 693 KB)                                 |
+| 500 games | ✗ HTTP 400: the request URL (14.4 KB) is too long                  |
+
+**Gotchas:**
+
+- **We use batches of 200**, which leaves headroom under the 250 that worked.
+- **Prices are strings:** `"final_price_in_cents": "1499"`. Our schema converts them to numbers.
+- **Free games** have `is_free: true` and no `best_purchase_option` at all.
+- **`type: 0` means "game".**
+- **Image URLs** are built like this: `https://shared.akamai.steamstatic.com/store_item_assets/` + `asset_url_format` with `${FILENAME}` replaced by the file name (`header`, `library_capsule`, ...). Some file names include a hash folder (Portal 2: `faffc0f.../header.jpg`), so never assume `header.jpg`. For Stardew Valley the built URL matched `appdetails`' `header_image` exactly.
+- **`content_descriptorids`** is the basis of the adult-content filter. It's **missing entirely** when a game has none (Stardew Valley), so the schema treats it as optional. Counter-Strike 2 and Elden Ring both returned `[2, 5]` (violence/gore, general mature content). The filter excludes adult-only sexual content; the exact IDs get confirmed against real adult-only listings in the M1 build.
+- **Descriptions can contain `\r\n`** (Elden Ring's does). Normalize whitespace before display.
+
+### `IStoreService/GetTagList/v1`
+
+`GET https://api.steampowered.com/IStoreService/GetTagList/v1/?language=english`
+
+- Returns `response.tags[]` as `{ tagid, name }`: 446 tags on 2026-11-30, e.g. `9 = Strategy`, `19 = Action`. No key needed. Refreshed weekly.
+
+### Store `api/appdetails` (fallback only)
+
+`GET https://store.steampowered.com/api/appdetails?appids=<appid>&cc=us&l=english`
+
+- One game per call. Asking for several returned **HTTP 400** in the spike. With `filters=price_overview` several IDs work, but a free game comes back as `{"success":true,"data":[]}` (an empty array, not an object).
+- `header_image` came from `shared.akamai.steamstatic.com`, with a `?t=` version parameter.
+- Kept as a documented fallback in case `GetItems` changes. It isn't used in normal runs.
+
+### Store `appreviews` (not used)
+
+`https://store.steampowered.com/appreviews/<appid>?json=1&...` returned the **HTML store page** (about 1 MB) instead of JSON, with both `num_per_page=0` and `num_per_page=1`. Many tutorials still use it. `GetItems` provides the same summary.
+
+### SteamSpy (not used)
+
+`https://steamspy.com/api.php` worked (`request=appdetails` gave 20 tags with vote counts, and `request=all&page=0` gave 1,000 games). We don't depend on it, because `GetItems` + `GetAppList` cover the same data from Steam itself. See [ADR 0014](decisions/0014-catalog-from-steam-getitems.md).
+
+---
+
+## Player endpoints (verified in Milestone 3)
 
 ### Sign in through Steam (OpenID 2.0)
 
@@ -78,63 +196,24 @@ Steam uses **OpenID 2.0**, an older standard than the OAuth used by "Sign in wit
 - Returns `response.items[]` with `appid`, `priority` and `date_added`. Works for public wishlists only.
 - **Gotcha:** older tutorials use `store.steampowered.com/wishlist/profiles/<id>/wishlistdata/`. Steam retired that endpoint in late 2024, so ignore any guide that uses it.
 
-### Store `api/appdetails`
+---
 
-`GET https://store.steampowered.com/api/appdetails?appids=<appid>&cc=us&l=english`
+## Images
 
-- Returns `{ "<appid>": { "success": true, "data": { ... } } }`.
-- Fields we use: `type` ("game", "dlc", "demo", ...), `name`, `short_description`, `header_image`, `is_free`, `price_overview` (`currency`, `initial`, `final` in cents, `discount_percent`), `genres[]`, `categories[]` (Single-player, Online Co-op, ...), `release_date`, `required_age`, `content_descriptors`, `platforms`.
-- **Gotchas:**
-  - Valve doesn't document it. It's what the store itself uses, so it can change without warning, which is one more reason everything gets checked with Zod.
-  - Multiple `appids` in one call **only works with `filters=price_overview`**. That's handy for the daily price refresh, but useless for full details.
-  - It's rate-limited per IP address. Community reports put the limit at **about 200 requests per 5 minutes**, after which you get HTTP 429 or 403 for a while. The ingestion script stays well under this.
-  - `price_overview` is missing for free and unreleased games.
-  - `short_description` contains HTML entities (`&amp;`, `&quot;`), so decode them before display.
-  - `success: false` means the app was removed or is region-locked; skip it.
-  - Use `header_image` exactly as given: newer image URLs include a hash, so they can't be built from the appid.
+- The banner (`header`) is our card art; the portrait `library_capsule` (600×900) suits the binder. Not every game has one, so fall back to the banner.
+- Images come from `shared.akamai.steamstatic.com` (confirmed in the spike). Next.js's `<Image>` must allow that host in `next.config.ts`.
 
-### Store `appreviews`
-
-`GET https://store.steampowered.com/appreviews/<appid>?json=1&language=all&purchase_type=all&num_per_page=0`
-
-- We only need `query_summary`: `review_score` (0–9), `review_score_desc` ("Very Positive"), `total_positive`, `total_negative`, `total_reviews`.
-- `num_per_page=0` should return just the summary, without review text. To be confirmed in M1.
-- **Gotcha:** the store page filters reviews by your language by default, so our all-languages numbers can differ slightly from what the store shows. The _label_ ("Very Positive") is what users recognize.
-
-### SteamSpy API
-
-A third-party service (<https://steamspy.com/api.php>) that estimates Steam statistics.
-
-- `?request=appdetails&appid=<appid>` returns, among other fields, `tags`: an object like `{ "Roguelike": 5120, "Deckbuilding": 3400, ... }` mapping each **user tag** to the number of players who voted for it. These tags are the heart of the recommender, and the store `appdetails` endpoint doesn't return them (it only has broad genres).
-- `?request=all&page=<n>` returns 1,000 games per page, sorted by estimated owners. It's our **seed list** of which games to put in the catalog.
-- **Limits** (from SteamSpy's own docs): about 1 request per second, and `request=all` once per 60 seconds.
-- **Gotchas:** it's run by one person and can be slow or down, so ingestion must tolerate failures and keep the old tags. Its owner counts are estimates; we use them only to order the seed list, never to display.
-
-### Spike: `IStoreBrowseService/GetItems`
-
-The Steam store's own frontend uses `https://api.steampowered.com/IStoreBrowseService/GetItems/v1/`. It accepts a list of app IDs plus a `data_request` (basic info, tags, reviews, assets) and appears to return **many apps per call**, tags included. Tag IDs map to names through `IStoreService/GetTagList/v1`.
-
-It isn't documented for third parties, so in M1 we test it. If it's reliable, it could replace SteamSpy for tags and cut the first catalog backfill from hours to minutes. The result gets written up here either way.
-
-### Images
-
-- The banner is `header_image` (460×215), which is our card art.
-- Many games also have a portrait "library capsule" (600×900), useful for the binder, but not all do, so fall back to the banner.
-- Images are served from Steam's CDN hosts (`*.steamstatic.com`). Next.js's `<Image>` must allow those hosts in its config; M1 lists the exact hosts we see.
-
-### Opening a game from a card
+## Opening a game from a card
 
 - `steam://store/<appid>` opens the store page **inside the Steam app** on desktop.
 - `https://store.steampowered.com/app/<appid>/` is the web fallback (on phones, the Steam mobile app may take over).
 - A web page **can't reliably detect** whether Steam is installed. So: on desktop the first tap asks "Open in the Steam app or the browser?" and remembers the answer; on mobile it defaults to the browser. Both are changeable in settings.
 
----
-
 ## Being a good API citizen
 
-- One shared rate limiter for each host (store, SteamSpy, Web API), set below the known limits, with exponential backoff after a 429.
-- Cache aggressively: the catalog refresh schedule above means most data is fetched at most weekly.
-- Send a plain, generic `User-Agent` that identifies the app (`Wishdeck/<version>`).
+- Requests go out one at a time, with a pause between calls and exponential backoff after HTTP 429 or 5xx.
+- Nightly runs only fetch what changed (`if_modified_since`), plus one batched refresh of prices and reviews for the catalog.
+- Every request sends a plain `User-Agent` identifying the app (`Wishdeck/<version>`).
 
 ## Branding rules we follow
 

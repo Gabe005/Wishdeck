@@ -39,13 +39,13 @@ These need your accounts, so they're yours to do. Put secrets into files yoursel
 
 ## M1: Steam data + catalog
 
-**Goal:** a Postgres catalog of about 10–20k games holding everything a card needs ([ADR 0005](decisions/0005-catalog-prebuilt-ingestion.md)).
+**Goal:** a Postgres catalog of about 10–20k games holding everything a card needs ([ADR 0005](decisions/0005-catalog-prebuilt-ingestion.md), [ADR 0014](decisions/0014-catalog-from-steam-getitems.md)).
 
-- Typed Steam clients in `src/lib/steam/`, one per endpoint. Each response is checked with Zod, and calls go through a rate limiter that stays under Steam's limits.
+- ~~**Spike:** test whether `IStoreBrowseService/GetItems` can batch tags and reviews.~~ Done 2026-11-30: it can, 250 games per call. Steam's app list + `GetItems` replace SteamSpy and the per-game calls ([ADR 0014](decisions/0014-catalog-from-steam-getitems.md)).
+- Typed Steam clients in `src/lib/steam/` for `GetAppList`, `GetItems` and `GetTagList`. Each response is checked with Zod (saved real responses are the test fixtures), and calls go out politely, with backoff on errors.
 - DB schema for `games`, `tags`, `game_tags`.
-- Ingestion script: seed list → details → reviews → tags → upsert. It can be resumed (the stalest data is refreshed first) and running it twice changes nothing extra.
-- **Spike:** test whether `IStoreBrowseService/GetItems` can batch tags and reviews (see [steam-api.md](steam-api.md#spike-istorebrowseservicegetitems)).
-- Nightly GitHub Actions workflow that refreshes prices daily, reviews weekly and tags monthly.
+- Ingestion script: app list → `GetItems` in batches of 200 → filter → upsert. It can be resumed, and running it twice changes nothing extra.
+- Nightly GitHub Actions workflow: changed apps, plus one batched price and review refresh.
 - Precompute tag IDF weights and game vectors for the recommender.
 - Filter out adult-only content by default.
 
