@@ -26,3 +26,5 @@ Why keep them: six months from now, or in an interview, the hard question is rar
 | [0012](0012-name-wishdeck.md)                       | The app is called Wishdeck                                                                     | Accepted |
 | [0013](0013-db-driver-node-postgres.md)             | Connect with node-postgres + Vercel's attachDatabasePool (supersedes part of 0002)             | Accepted |
 | [0014](0014-catalog-from-steam-getitems.md)         | Build the catalog from Steam's app list + GetItems, without SteamSpy (supersedes part of 0005) | Accepted |
+| [0015](0015-steam-art-from-steam-cdn.md)            | Serve game art straight from Steam's CDN, not through Vercel's image optimizer                 | Accepted |
+| [0016](0016-card-details-on-swipe-up.md)            | Swipe up for details: specs, makers, patch date and a link to reviews                          | Accepted |

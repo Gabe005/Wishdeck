@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { GameCard } from "@/components/card/GameCard";
 import { RARITY_LABEL, type Rarity } from "@/lib/cards/card";
 import { getSpecimenCards } from "@/lib/cards/queries";
 import styles from "./design.module.css";
-import { PAIRINGS, specimenFontVariables, type PairingId } from "./fonts";
 
 export const metadata: Metadata = {
   title: "Card specimen · Wishdeck",
@@ -14,14 +12,14 @@ export const metadata: Metadata = {
 };
 
 /**
- * /design: a living specimen of the card design (ADR 0009), using real catalog games
- * that cover every rarity tier and edge case. `?type=` switches the typeface pairing.
+ * /design: a living style guide for the card (ADR 0009), using real catalog games that
+ * cover every rarity tier and edge case. If the card changes, this page shows it first.
  */
-export default function DesignPage({ searchParams }: PageProps<"/design">) {
+export default function DesignPage() {
   return (
-    <main className={`${styles.page} ${specimenFontVariables}`}>
+    <main className={styles.page}>
       <Suspense fallback={<p className={styles.loading}>Dealing cards…</p>}>
-        <Specimen searchParams={searchParams} />
+        <Specimen />
       </Suspense>
     </main>
   );
@@ -35,15 +33,19 @@ const TIERS: { rarity: Rarity; rating: string }[] = [
   { rarity: "common", rating: "Negative" },
 ];
 
-async function Specimen({ searchParams }: { searchParams: PageProps<"/design">["searchParams"] }) {
+const TYPE = [
+  { role: "Display", font: "Big Shoulders", use: "Titles, prices" },
+  { role: "Text", font: "Public Sans", use: "Descriptions, interface" },
+  { role: "Mono", font: "IBM Plex Mono", use: "Tags, numbers, serials" },
+];
+
+async function Specimen() {
   // Render at request time: the cards come from the live catalog.
   await connection();
-  const { type } = await searchParams;
-  const pairing: PairingId = PAIRINGS.some((p) => p.id === type) ? (type as PairingId) : "poster";
   const cards = await getSpecimenCards();
 
   return (
-    <div className={styles.specimen} data-pairing={pairing}>
+    <div className={styles.specimen}>
       <header className={styles.header}>
         <p className={styles.kicker}>Wishdeck · card specimen</p>
         <h1 className={styles.heading}>Every game is a card</h1>
@@ -52,21 +54,16 @@ async function Specimen({ searchParams }: { searchParams: PageProps<"/design">["
           cover every rarity tier, free and discounted prices, and the longest title. With a mouse,
           hover a card to tilt it.
         </p>
-
-        <nav className={styles.pairings} aria-label="Typeface pairing">
-          {PAIRINGS.map((p) => (
-            <Link
-              key={p.id}
-              href={`/design?type=${p.id}`}
-              className={styles.pairing}
-              aria-current={p.id === pairing ? "page" : undefined}
-              scroll={false}
-            >
-              <span className={styles.pairingName}>{p.name}</span>
-              <span className={styles.pairingFonts}>{p.fonts}</span>
-            </Link>
+        <dl className={styles.typeList}>
+          {TYPE.map((t) => (
+            <div key={t.role} className={styles.typeRow}>
+              <dt>{t.role}</dt>
+              <dd>
+                <span className={styles.typeFont}>{t.font}</span> · {t.use}
+              </dd>
+            </div>
           ))}
-        </nav>
+        </dl>
       </header>
 
       <section className={styles.cards} aria-label="Specimen cards">

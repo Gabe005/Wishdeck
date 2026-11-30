@@ -33,12 +33,15 @@ export class SteamRequestError extends Error {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-let nextSlotAt = 0;
-async function waitForTurn() {
+// Pacing is per host: Steam rate-limits store.steampowered.com and api.steampowered.com
+// separately, so a call to one never needs to wait for a call to the other.
+const nextSlotAt = new Map<string, number>();
+async function waitForTurn(url: string) {
+  const host = new URL(url).host;
   const now = Date.now();
-  const wait = nextSlotAt - now;
-  nextSlotAt = Math.max(now, nextSlotAt) + pacing.minIntervalMs;
-  if (wait > 0) await sleep(wait);
+  const slot = nextSlotAt.get(host) ?? 0;
+  nextSlotAt.set(host, Math.max(now, slot) + pacing.minIntervalMs);
+  if (slot > now) await sleep(slot - now);
 }
 
 /** Delay before retry number `retry` (1, 2, 3...): 2s, 4s, 8s... plus up to 25% jitter. */
@@ -63,7 +66,7 @@ export async function steamGetJson<Schema extends z.ZodType>(
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     if (attempt > 1) await sleep(backoffDelayMs(attempt - 1));
-    await waitForTurn();
+    await waitForTurn(url);
 
     let response: Response;
     let text: string;

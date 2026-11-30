@@ -1,0 +1,199 @@
+.deck {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  width: 100%;
+}
+
+/* All cards share one grid cell, so they sit on top of each other. */
+.stack {
+  display: grid;
+  place-items: center;
+  width: min(320px, 80vw);
+  aspect-ratio: 5 / 7;
+  margin-bottom: 24px; /* room for the cards peeking out underneath */
+}
+
+.slot {
+  grid-area: 1 / 1;
+  width: 100%;
+}
+
+.draggable {
+  position: relative;
+  touch-action: none; /* the browser mustn't scroll while you're dragging a card */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.draggable[data-top] {
+  cursor: grab;
+}
+
+.draggable[data-top]:active {
+  cursor: grabbing;
+}
+
+.empty {
+  grid-area: 1 / 1;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: rgb(233 228 218 / 0.6);
+}
+
+/* ── Stamps: ink appears as the card is dragged past the threshold ─────────────────── */
+
+.stamp {
+  position: absolute;
+  z-index: 5;
+  padding: 4px 12px 2px;
+  border: 4px solid currentColor;
+  border-radius: 8px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 46px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgb(243 237 226 / 0.82);
+  pointer-events: none;
+}
+
+.stamp[data-kind="want"] {
+  top: 20%;
+  left: 7%;
+  color: var(--color-accent);
+  transform: rotate(-14deg);
+}
+
+.stamp[data-kind="pass"] {
+  top: 20%;
+  right: 7%;
+  color: var(--color-ink);
+  transform: rotate(14deg);
+}
+
+.stamp[data-kind="details"] {
+  bottom: 22%;
+  left: 50%;
+  font-size: 34px;
+  color: var(--color-ink);
+  transform: translateX(-50%) rotate(-3deg);
+}
+
+/* ── Controls: plain and quiet (ADR 0009, rule 5) ───────────────────────────────────── */
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  width: min(320px, 80vw);
+}
+
+.control {
+  height: 52px;
+  padding: 0 18px;
+  border: 1px solid rgb(233 228 218 / 0.22);
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-chalk);
+  background: var(--color-table-raised);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+
+.control:hover:not(:disabled) {
+  border-color: rgb(233 228 218 / 0.5);
+}
+
+.control:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.control:focus-visible,
+.undo:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.control:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.control[data-kind="details"] {
+  font-size: 15px;
+  letter-spacing: 0.1em;
+}
+
+.control[data-kind="want"] {
+  border-color: transparent;
+  color: var(--color-stock);
+  background: var(--color-accent);
+}
+
+.control[data-kind="want"]:hover:not(:disabled) {
+  background: #d64e36;
+}
+
+.secondary {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.undo {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(233 228 218 / 0.7);
+  background: transparent;
+  cursor: pointer;
+}
+
+.undo:hover:not(:disabled) {
+  color: var(--color-chalk);
+}
+
+.undo:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.hint {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgb(233 228 218 / 0.45);
+}
+
+.hint kbd {
+  font-family: inherit;
+}
+
+/* Keyboard hints only make sense with a keyboard and a mouse. */
+@media (hover: none) {
+  .hint {
+    display: none;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

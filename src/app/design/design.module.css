@@ -1,32 +1,3 @@
-/* ── Typeface pairings (compared here; one wins and moves to the root layout) ───────── */
-
-.specimen[data-pairing="poster"] {
-  --font-display: var(--font-big-shoulders), Impact, sans-serif;
-  --display-weight: 800;
-  --display-axes: normal;
-  --display-tracking: 0.005em;
-  --font-sans: var(--font-public-sans), system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
-}
-
-.specimen[data-pairing="arcade"] {
-  --font-display: var(--font-anton), Impact, sans-serif;
-  --display-weight: 400;
-  --display-axes: normal;
-  --display-tracking: 0.012em;
-  --font-sans: var(--font-instrument-sans), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
-}
-
-.specimen[data-pairing="archive"] {
-  --font-display: var(--font-archivo), "Arial Narrow", sans-serif;
-  --display-weight: 800;
-  --display-axes: "wdth" 62;
-  --display-tracking: -0.005em;
-  --font-sans: var(--font-archivo), system-ui, sans-serif;
-  --font-mono: var(--font-martian-mono), ui-monospace, monospace;
-}
-
 /* ── Page: plain and quiet around the cards (ADR 0009, rule 5) ──────────────────────── */
 
 .page {
@@ -80,48 +51,35 @@
   color: rgb(233 228 218 / 0.78);
 }
 
-.pairings {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.pairing {
+.typeList {
   display: grid;
-  gap: 2px;
-  padding: 10px 14px;
-  border: 1px solid rgb(233 228 218 / 0.18);
-  border-radius: 10px;
-  text-decoration: none;
-  color: inherit;
-  transition:
-    border-color 150ms ease,
-    background-color 150ms ease;
+  gap: 6px;
+  margin: 0;
 }
 
-.pairing:hover {
-  border-color: rgb(233 228 218 / 0.45);
+.typeRow {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 12px;
+  font-size: 14px;
 }
 
-.pairing:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-
-.pairing[aria-current="page"] {
-  border-color: var(--color-chalk);
-  background: rgb(233 228 218 / 0.08);
-}
-
-.pairingName {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.pairingFonts {
+.typeRow dt {
   font-family: var(--font-mono);
-  font-size: 11px;
-  color: rgb(233 228 218 / 0.6);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(233 228 218 / 0.55);
+}
+
+.typeRow dd {
+  margin: 0;
+  color: rgb(233 228 218 / 0.75);
+}
+
+.typeFont {
+  font-weight: 600;
+  color: var(--color-chalk);
 }
 
 .cards {

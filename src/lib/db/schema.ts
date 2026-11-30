@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { Requirements } from "@/lib/details/requirements";
 import {
   boolean,
   doublePrecision,
@@ -10,6 +11,7 @@ import {
   smallint,
   text,
   timestamp,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 /**
@@ -49,6 +51,15 @@ export const games = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::integer[]`),
+    // Shown in the details sheet (ADR 0016). Arrays: some games have several.
+    developers: text("developers")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    publishers: text("publishers")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     // 1 = most reviewed listed game. The card's serial number. Computed after each run.
     popularityRank: integer("popularity_rank"),
     // Set when a game stops qualifying (removed from the store, hidden...). Kept, not
@@ -87,9 +98,88 @@ export const gameTags = pgTable(
   (t) => [primaryKey({ columns: [t.appid, t.tagId] }), index("game_tags_tag_id_idx").on(t.tagId)],
 );
 
+/**
+ * Cache for the swipe-up details sheet (ADR 0016): fetched from Steam the first time
+ * someone opens a game's details, then refreshed when stale. Each part has its own clock.
+ */
+export const gameDetails = pgTable("game_details", {
+  appid: integer("appid")
+    .primaryKey()
+    .references(() => games.appid, { onDelete: "cascade" }),
+  // Parsed system requirements: { level, items: [{ label, value }] }, or null if none.
+  requirements: jsonb("requirements").$type<Requirements | null>(),
+  requirementsFetchedAt: timestamp("requirements_fetched_at", { withTimezone: true }),
+  latestPatchAt: timestamp("latest_patch_at", { withTimezone: true }),
+  latestPatchTitle: text("latest_patch_title"),
+  latestPatchUrl: text("latest_patch_url"),
+  patchFetchedAt: timestamp("patch_fetched_at", { withTimezone: true }),
+});
+
 /** Small key/value store for the ingestion pipeline: resume cursor, last run times. */
 export const ingestState = pgTable("ingest_state", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ── People (Milestone 2: guests; Milestone 3 adds Steam sign-in) ─────────────────────
+
+/** A person using Wishdeck. Guests have no steam_id; signing in through Steam (M3) adds it. */
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  steamId: text("steam_id").unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Logged-in browsers. The cookie holds a random token; only its SHA-256 hash is stored
+ * here, so a leaked copy of this table can't be used to impersonate anyone.
+ */
+export const sessions = pgTable(
+  "sessions",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("sessions_user_id_idx").on(t.userId)],
+);
+
+/** Every swipe: one row per person per game (undo deletes it). */
+export const swipes = pgTable(
+  "swipes",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    appid: integer("appid")
+      .notNull()
+      .references(() => games.appid, { onDelete: "cascade" }),
+    // "want" (right) or "pass" (left).
+    direction: text("direction", { enum: ["want", "pass"] }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.appid] })],
+);
+
+/** The Wishdeck want list (ADR 0003): right swipes, plus the Steam handoff state. */
+export const wishlistItems = pgTable(
+  "wishlist_items",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    appid: integer("appid")
+      .notNull()
+      .references(() => games.appid, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    // When they clicked "Wishlist on Steam" for it, and when an import (M3) confirmed it.
+    sentToSteamAt: timestamp("sent_to_steam_at", { withTimezone: true }),
+    confirmedOnSteamAt: timestamp("confirmed_on_steam_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.appid] })],
+);

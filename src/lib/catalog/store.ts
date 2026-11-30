@@ -29,6 +29,8 @@ const DATA_COLUMNS = [
   "review_label",
   "released_at",
   "content_descriptor_ids",
+  "developers",
+  "publishers",
   "delisted_at",
 ] as const;
 
@@ -65,6 +67,8 @@ export async function upsertGames(db: Db, rows: CatalogGame[]): Promise<UpsertCo
         reviewLabel: fromExcluded("review_label"),
         releasedAt: fromExcluded("released_at"),
         contentDescriptorIds: fromExcluded("content_descriptor_ids"),
+        developers: fromExcluded("developers"),
+        publishers: fromExcluded("publishers"),
         delistedAt: sql`null`,
         updatedAt: sql`now()`,
       },

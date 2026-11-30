@@ -31,6 +31,8 @@ describe("toCatalogGame", () => {
       reviewLabel: "Overwhelmingly Positive",
       reviewScore: 9,
       contentDescriptorIds: [],
+      developers: ["ConcernedApe"],
+      publishers: ["ConcernedApe"],
     });
     // Same URL the store's appdetails endpoint reported for this game in the spike.
     expect(result.game.headerImage).toBe(

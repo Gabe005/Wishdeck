@@ -15,16 +15,16 @@
   --color-table-raised: #1c1d21;
   --color-chalk: #e9e4da;
 
-  /* Overridden by the chosen typeface pairing (see app/design/fonts.ts). */
-  --font-display: Impact, "Arial Narrow", sans-serif;
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, monospace;
+  /* The "Poster" pairing (app/fonts.ts), with fallbacks while the web fonts load. */
+  --font-display: var(--font-big-shoulders), Impact, "Arial Narrow", sans-serif;
+  --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "Cascadia Mono", Menlo, monospace;
 }
 
 :root {
   --display-weight: 800;
   --display-axes: normal;
-  --display-tracking: 0;
+  --display-tracking: 0.005em;
 }
 
 body {

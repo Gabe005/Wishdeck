@@ -50,8 +50,14 @@ export interface CatalogGame {
   reviewLabel: string;
   releasedAt: Date | null;
   contentDescriptorIds: number[];
+  developers: string[];
+  publishers: string[];
   tags: { tagId: number; weight: number }[];
 }
+
+const names = (list: { name: string }[] | undefined) => [
+  ...new Set((list ?? []).map((entry) => entry.name.trim()).filter(Boolean)),
+];
 
 export type NormalizeResult =
   { ok: true; game: CatalogGame } | { ok: false; reason: Rejection; reviewCount?: number };
@@ -134,6 +140,8 @@ function normalize(item: StoreItem, rules: CatalogRules): NormalizeResult {
       reviewLabel: reviews.review_score_label,
       releasedAt: released && released > 0 ? new Date(released * 1000) : null,
       contentDescriptorIds: descriptors,
+      developers: names(item.basic_info?.developers),
+      publishers: names(item.basic_info?.publishers),
       tags,
     },
   };

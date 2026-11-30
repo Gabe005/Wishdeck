@@ -17,6 +17,8 @@ interface GameCardProps {
   card: CardData;
   /** Load the art eagerly (the first cards on screen). */
   priority?: boolean;
+  /** Tilt toward the mouse. Off in the swipe deck, where dragging moves the card instead. */
+  tilt?: boolean;
 }
 
 /**
@@ -24,7 +26,7 @@ interface GameCardProps {
  * review rating; everything inside is sized in container units, so the card scales as one
  * piece, like print. With a mouse, it tilts toward the pointer and catches a glare.
  */
-export function GameCard({ card, priority = false }: GameCardProps) {
+export function GameCard({ card, priority = false, tilt = true }: GameCardProps) {
   const ref = useRef<HTMLElement>(null);
   const frame = useRef(0);
   const rarity = rarityFor(card.reviewScore);
@@ -63,8 +65,8 @@ export function GameCard({ card, priority = false }: GameCardProps) {
       className={styles.card}
       data-rarity={rarity}
       aria-label={`${card.name}. ${card.reviewLabel}, ${card.reviewPct}% positive. ${price ?? "Price unavailable"}.`}
-      onPointerMove={onPointerMove}
-      onPointerLeave={onPointerLeave}
+      onPointerMove={tilt ? onPointerMove : undefined}
+      onPointerLeave={tilt ? onPointerLeave : undefined}
     >
       <div className={styles.frame}>
         <div className={styles.face}>
@@ -79,7 +81,7 @@ export function GameCard({ card, priority = false }: GameCardProps) {
               fill
               sizes="(max-width: 420px) 80vw, 320px"
               // Served straight from Steam's CDN: already small JPEGs, and it spares
-              // Vercel's image-optimization quota (see docs/build-guide/02-swipe-deck.md).
+              // Vercel's image-optimization quota (ADR 0015).
               unoptimized
               priority={priority}
             />

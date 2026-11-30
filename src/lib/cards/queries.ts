@@ -44,7 +44,7 @@ const toCard = (r: CardRow): CardData => ({
  * slot order. Each card's type line uses its 3 most *distinctive* tags (highest TF-IDF
  * score), not its most-voted ones, so Elden Ring reads "Souls-like", not "Action".
  */
-async function cardsFor(picks: SQL): Promise<CardData[]> {
+export async function cardsFor(picks: SQL): Promise<CardData[]> {
   const { rows } = await getDb().execute<CardRow>(sql`
     with picks as (${picks}),
     first_pick as (

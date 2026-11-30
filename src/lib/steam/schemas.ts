@@ -37,7 +37,13 @@ export const storeItemSchema = z.object({
         .optional(),
     })
     .optional(),
-  basic_info: z.object({ short_description: z.string().optional() }).optional(),
+  basic_info: z
+    .object({
+      short_description: z.string().optional(),
+      developers: z.array(z.object({ name: z.string() })).optional(),
+      publishers: z.array(z.object({ name: z.string() })).optional(),
+    })
+    .optional(),
   assets: z
     .object({
       /** e.g. "steam/apps/413150/${FILENAME}?t=1786554168" */
@@ -64,6 +70,46 @@ export type StoreItem = z.infer<typeof storeItemSchema>;
  */
 export const getItemsResponseSchema = z.object({
   response: z.object({ store_items: z.array(z.unknown()).default([]) }),
+});
+
+/**
+ * Store appdetails, reduced to what the details sheet needs. `pc_requirements` is an object
+ * of HTML strings, or an empty array when a game lists none.
+ */
+export const appDetailsResponseSchema = z.record(
+  z.string(),
+  z.object({
+    success: z.boolean(),
+    data: z
+      .object({
+        pc_requirements: z
+          .union([
+            z.object({ minimum: z.string().optional(), recommended: z.string().optional() }),
+            z.array(z.unknown()),
+          ])
+          .optional(),
+      })
+      .optional(),
+  }),
+);
+
+/** ISteamNews/GetNewsForApp. */
+export const newsResponseSchema = z.object({
+  appnews: z
+    .object({
+      newsitems: z
+        .array(
+          z.object({
+            title: z.string(),
+            url: z.string().optional(),
+            /** Unix time, in seconds. */
+            date: z.number().int(),
+            tags: z.array(z.string()).optional(),
+          }),
+        )
+        .default([]),
+    })
+    .optional(),
 });
 
 /** IStoreService/GetTagList: tag ID -> English name. */
