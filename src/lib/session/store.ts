@@ -31,3 +31,16 @@ export async function findSessionUser(db: Db, token: string): Promise<string | n
     .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, sql`now()`)));
   return row?.userId ?? null;
 }
+
+/** A new session for an existing user (signing in through Steam, M3). */
+export async function createSession(db: Db, userId: string): Promise<NewSession> {
+  const token = newSessionToken();
+  const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
+  await db.insert(sessions).values({ tokenHash: hashToken(token), userId, expiresAt });
+  return { token, userId, expiresAt };
+}
+
+/** Forget a session (signing out, or replacing it at sign-in). Unknown tokens are ignored. */
+export async function deleteSession(db: Db, token: string): Promise<void> {
+  await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));
+}

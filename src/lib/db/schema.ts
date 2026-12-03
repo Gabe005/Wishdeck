@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { ImportReport } from "@/lib/account/privacy";
 import type { Media } from "@/lib/details/media";
 import type { Requirements } from "@/lib/details/requirements";
 import {
@@ -126,12 +127,19 @@ export const ingestState = pgTable("ingest_state", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-// ── People (Milestone 2: guests; Milestone 3 adds Steam sign-in) ─────────────────────
+// ── People (Milestone 2: guests; Milestone 3: Steam sign-in and import) ──────────────
 
 /** A person using Wishdeck. Guests have no steam_id; signing in through Steam (M3) adds it. */
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
+  // The public SteamID64 (17 digits), proven by a verified OpenID login (ADR 0026).
   steamId: text("steam_id").unique(),
+  // From GetPlayerSummaries at each import. The only profile fields we keep.
+  personaName: text("persona_name"),
+  avatarUrl: text("avatar_url"),
+  // When the last Steam import finished, and what it could read (ADRs 0027, 0028).
+  steamImportedAt: timestamp("steam_imported_at", { withTimezone: true }),
+  steamImport: jsonb("steam_import").$type<ImportReport>(),
   // Collector XP (ADR 0020). Levels and titles are derived from it, never stored.
   xp: integer("xp").notNull().default(0),
   // When they finished (or skipped) the first-visit starter picks (ADR 0023).
@@ -206,6 +214,44 @@ export const wishlistItems = pgTable(
     // When they clicked "Wishlist on Steam" for it, and when an import (M3) confirmed it.
     sentToSteamAt: timestamp("sent_to_steam_at", { withTimezone: true }),
     confirmedOnSteamAt: timestamp("confirmed_on_steam_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.appid] })],
+);
+
+/**
+ * The Steam library, as of the last import (M3). Steam is the source of truth: each import
+ * replaces these rows, and a library that turns private is forgotten. No foreign key to
+ * games: most libraries hold games our catalog skips, and Gamer Type (M5) counts them too.
+ */
+export const ownedGames = pgTable(
+  "owned_games",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    appid: integer("appid").notNull(),
+    playtimeMinutes: integer("playtime_minutes").notNull(),
+    // Only for games played in the last two weeks.
+    playtimeRecentMinutes: integer("playtime_recent_minutes"),
+    // Steam leaves this out when reading someone else's library (docs/steam-api.md).
+    lastPlayedAt: timestamp("last_played_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.appid] })],
+);
+
+/**
+ * The Steam wishlist, as of the last import (M3). Imported, never written by us: the
+ * Wishdeck want list is wishlist_items. Comparing the two gives the binder's "On Steam".
+ */
+export const steamWishlist = pgTable(
+  "steam_wishlist",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    appid: integer("appid").notNull(),
+    priority: integer("priority"),
+    addedAt: timestamp("added_at", { withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.userId, t.appid] })],
 );

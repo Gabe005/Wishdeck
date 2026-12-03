@@ -1,6 +1,6 @@
 # 0004. Guests can swipe immediately; Sign in through Steam is optional
 
-- **Status:** Accepted
+- **Status:** Accepted. The "skip duplicates" merge rule is superseded by [0025](0025-guest-merge-newest-swipe-wins.md).
 - **Date:** 2026-11-30
 
 ## Context

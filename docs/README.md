@@ -14,6 +14,7 @@ These docs have two readers. One is **you**, building and maintaining the app. T
    - [00. Project setup](build-guide/00-setup.md)
    - [01. The Steam catalog](build-guide/01-steam-catalog.md)
    - [02. The swipe deck](build-guide/02-swipe-deck.md)
+   - [03. Sign in through Steam](build-guide/03-steam-sign-in.md)
 
 ## What exists now, and what comes later
 

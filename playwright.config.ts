@@ -9,7 +9,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
-const BASE_URL = "http://127.0.0.1:3000";
+// E2E_BASE_URL runs the suite against another server you started yourself (say, a
+// production build: `pnpm build && pnpm start -p 3001`). By default: the dev server.
+const BASE_URL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
 
 export default defineConfig({
   testDir: "e2e",
@@ -23,10 +25,12 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 7"] } },
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
   ],
-  webServer: {
-    command: "pnpm dev",
-    url: `${BASE_URL}/api/health`,
-    reuseExistingServer: true,
-    timeout: 120_000,
-  },
+  webServer: process.env.E2E_BASE_URL
+    ? undefined
+    : {
+        command: "pnpm dev",
+        url: `${BASE_URL}/api/health`,
+        reuseExistingServer: true,
+        timeout: 120_000,
+      },
 });

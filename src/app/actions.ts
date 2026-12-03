@@ -3,7 +3,14 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { currentUserId, requireUserId } from "@/app/_lib/session";
+import { currentUserId, endSession, requireUserId } from "@/app/_lib/session";
+import {
+  getSteamAccount,
+  importFromSteam,
+  inCooldown,
+  type SteamAccount,
+} from "@/lib/account/import";
+import { getServerEnv } from "@/lib/env";
 import { markSent } from "@/lib/binder/binder";
 import { STARTER_PICKS } from "@/lib/onboarding/rules";
 import {
@@ -126,5 +133,44 @@ export async function skipStarterPicksAction(): Promise<void> {
 export async function repickStarterAction(): Promise<void> {
   const userId = await currentUserId();
   if (userId) await reopenOnboarding(getDb(), userId);
+  redirect("/");
+}
+
+// ── Steam sign-in and import (Milestone 3; ADRs 0026, 0027) ───────────────────────────
+// Signing IN is a redirect to Steam and back (src/app/api/auth/steam/), not an action.
+
+export type ImportResult =
+  | { ok: true; account: SteamAccount }
+  | { ok: false; problem: "not_signed_in" | "not_configured" | "steam_unavailable" };
+
+/**
+ * Read this person's profile, library and wishlist from Steam. Used by the import screen
+ * after sign-in and by "Refresh from Steam". Within a minute of the last import it returns
+ * that one instead: each import spends our API key's calls, so it can't be spammed.
+ */
+export async function importFromSteamAction(): Promise<ImportResult> {
+  const userId = await currentUserId();
+  const db = getDb();
+  const account = await getSteamAccount(db, userId);
+  if (!userId || !account) return { ok: false, problem: "not_signed_in" };
+  if (account.report && inCooldown(account.importedAt ? new Date(account.importedAt) : null)) {
+    return { ok: true, account };
+  }
+
+  const apiKey = getServerEnv().STEAM_API_KEY;
+  if (!apiKey) return { ok: false, problem: "not_configured" };
+  try {
+    await importFromSteam(db, userId, apiKey);
+  } catch (error) {
+    // Labels only: Steam errors never include URLs, which carry the key (lib/steam/http.ts).
+    console.warn(`Steam import failed: ${error instanceof Error ? error.message : String(error)}`);
+    return { ok: false, problem: "steam_unavailable" };
+  }
+  return { ok: true, account: (await getSteamAccount(db, userId))! };
+}
+
+/** Sign out of this browser. Its next visit starts as a new guest. */
+export async function signOutAction(): Promise<void> {
+  await endSession();
   redirect("/");
 }

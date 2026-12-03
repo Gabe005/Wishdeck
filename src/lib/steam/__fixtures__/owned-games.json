@@ -1,0 +1,32 @@
+{
+  "response": {
+    "game_count": 6,
+    "games": [
+      {
+        "appid": 238960,
+        "playtime_2weeks": 7099,
+        "playtime_forever": 191362
+      },
+      {
+        "appid": 440,
+        "playtime_forever": 2090
+      },
+      {
+        "appid": 570,
+        "playtime_forever": 49813
+      },
+      {
+        "appid": 3590,
+        "playtime_forever": 4247
+      },
+      {
+        "appid": 10,
+        "playtime_forever": 0
+      },
+      {
+        "appid": 20,
+        "playtime_forever": 0
+      }
+    ]
+  }
+}

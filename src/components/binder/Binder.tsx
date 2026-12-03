@@ -109,8 +109,12 @@ export function Binder({ initialEntries }: { initialEntries: BinderEntry[] }) {
           onClick: () => (armedRemove === card.appid ? remove(card) : setArmedRemove(card.appid)),
         },
         {
-          label: entry?.sentAt ? "Sent · open again" : "Wishlist on Steam",
-          kind: entry?.sentAt ? "steam" : "accent",
+          label: entry?.confirmedAt
+            ? "On Steam · open"
+            : entry?.sentAt
+              ? "Sent · open again"
+              : "Wishlist on Steam",
+          kind: entry?.sentAt || entry?.confirmedAt ? "steam" : "accent",
           href: storeUrl(card.appid),
           onClick: () => entry && wishlist(entry),
         },
@@ -223,7 +227,7 @@ export function Binder({ initialEntries }: { initialEntries: BinderEntry[] }) {
                         }}
                       >
                         <MiniCard card={entry.card} />
-                        {entry.sentAt && (
+                        {(entry.sentAt || entry.confirmedAt) && (
                           <span className={styles.sticker} data-confirmed={!!entry.confirmedAt}>
                             {entry.confirmedAt ? "On Steam" : "Sent"}
                           </span>
@@ -231,21 +235,23 @@ export function Binder({ initialEntries }: { initialEntries: BinderEntry[] }) {
                       </button>
                       <a
                         className={styles.wishlist}
-                        data-sent={!!entry.sentAt}
+                        data-sent={!!(entry.sentAt || entry.confirmedAt)}
                         href={storeUrl(entry.card.appid)}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={
-                          entry.sentAt
-                            ? `Sent. Open ${entry.card.name} on Steam again`
-                            : `Wishlist ${entry.card.name} on Steam`
+                          entry.confirmedAt
+                            ? `On your Steam wishlist. Open ${entry.card.name} on Steam`
+                            : entry.sentAt
+                              ? `Sent. Open ${entry.card.name} on Steam again`
+                              : `Wishlist ${entry.card.name} on Steam`
                         }
                         onClick={(event) => {
                           event.preventDefault();
                           if (!dragged.current) wishlist(entry);
                         }}
                       >
-                        {entry.sentAt ? "Sent ✓" : "Wishlist ↗"}
+                        {entry.confirmedAt ? "On Steam ✓" : entry.sentAt ? "Sent ✓" : "Wishlist ↗"}
                       </a>
                     </li>
                   ) : (
@@ -307,7 +313,8 @@ export function Binder({ initialEntries }: { initialEntries: BinderEntry[] }) {
 
       <p className={styles.note}>
         Steam doesn&apos;t let other apps add to your wishlist, so <b>Wishlist</b> opens the game on
-        Steam, where you press &ldquo;Add to your wishlist&rdquo;.
+        Steam, where you press &ldquo;Add to your wishlist&rdquo;. <b>On Steam</b> means your Steam
+        wishlist really has it, as of the last import.
       </p>
 
       <form action={repickStarterAction} className={styles.repick}>

@@ -26,6 +26,22 @@ const serverEnvSchema = z.object({
     (value) => (value === "" ? undefined : value),
     z.string().min(1).optional(),
   ),
+
+  // Our public address, e.g. https://wishdeck.vercel.app (Milestone 3). Steam sign-in
+  // refuses any other origin in production (ADR 0026). Optional on Vercel, which sets the
+  // VERCEL_* host names below itself; not needed for the local dev server.
+  APP_ORIGIN: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
+      .url({
+        protocol: /^https?$/,
+        error: "APP_ORIGIN must be a URL like https://wishdeck.vercel.app",
+      })
+      .optional(),
+  ),
+  VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
+  VERCEL_BRANCH_URL: z.string().optional(),
+  VERCEL_URL: z.string().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
