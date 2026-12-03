@@ -32,3 +32,7 @@ Why keep them: six months from now, or in an interview, the hard question is rar
 | [0018](0018-adult-content-filter.md)                        | Keep sexual content out by default: descriptors 3 and 4, and the Hentai tag                    | Accepted |
 | [0019](0019-rarity-by-obscurity-and-level-stars.md)         | Rarity means obscurity; the review score becomes level stars (supersedes part of 0009)         | Accepted |
 | [0020](0020-game-feel-playmat-physics-sound-progression.md) | Game feel: playmat, card physics, flippable back, quiet sound, collector progression           | Accepted |
+| [0021](0021-binder-and-per-card-steam-handoff.md)           | The want list is a 9-pocket binder, with a "Wishlist on Steam" button on each card             | Accepted |
+| [0022](0022-open-games-steam-app-first.md)                  | Opening a game: the Steam app first, the store website as a fallback                           | Accepted |
+| [0023](0023-onboarding-three-games-you-love.md)             | First visit: pick 3 games you love; their tags seed the deck                                   | Accepted |
+| [0024](0024-browser-tests-playwright-axe.md)                | Browser tests: Playwright with axe, run locally against the dev server                         | Accepted |

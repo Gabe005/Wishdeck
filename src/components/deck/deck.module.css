@@ -63,6 +63,7 @@
   font-weight: 800;
   font-size: 16px;
   letter-spacing: 0.04em;
+  white-space: nowrap; /* "LV 12" must never wrap: the badge is one line tall */
   color: var(--color-ink);
   background: linear-gradient(135deg, #c9a344, #f4e3a1 45%, #a97f25);
 }
@@ -144,10 +145,23 @@
 }
 
 .pile,
+/* The collection slot doubles as the way into the binder (ADR 0021). */
 .collection {
   display: grid;
   justify-items: center;
   gap: 5px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.collection:hover .collectionCard {
+  translate: 0 -3px;
+}
+
+.collection:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
 }
 
 .zoneLabel {
@@ -223,6 +237,12 @@
   opacity: 0.85;
 }
 
+/* Drawn from data-count, so the link's visible text is just "Binder" and its spoken name
+   ("Binder: 3 games") contains it, as WCAG 2.5.3 asks. */
+.collectionCount::after {
+  content: attr(data-count);
+}
+
 .collectionCount {
   position: relative;
   z-index: 1;
@@ -236,7 +256,7 @@
   font-weight: 800;
   font-size: 16px;
   color: var(--color-stock);
-  background: var(--color-accent);
+  background: var(--color-accent-deep);
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
 }
 

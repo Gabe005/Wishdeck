@@ -319,7 +319,7 @@
   font-size: 3.5cqw;
   font-weight: 600;
   color: var(--color-stock);
-  background: var(--color-accent);
+  background: var(--color-accent-deep);
 }
 
 .foot {

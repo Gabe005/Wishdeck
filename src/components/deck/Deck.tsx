@@ -2,6 +2,8 @@
 
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "motion/react";
 import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -17,7 +19,10 @@ import type { UnlockedAchievement } from "@/lib/progression/store";
 import { useReduceMotion } from "@/components/MotionPreference";
 import { setMotionChoice } from "@/lib/motion-preference";
 import { isMuted, setMuted, sfx, subscribeMuted } from "@/lib/sfx/sfx";
-import { CardBack } from "./CardBack";
+import { buzz } from "@/lib/haptics";
+import { storeUrl } from "@/lib/steam/open";
+import { useOpenGame } from "@/components/steam/useOpenGame";
+import { CardBack, type BackAction } from "./CardBack";
 import styles from "./deck.module.css";
 import { loadDetails } from "./details-cache";
 import {
@@ -32,13 +37,6 @@ import {
 /** Ask the server for more cards when this few are left. */
 const REFILL_AT = 4;
 const SETTLE = { type: "spring", stiffness: 500, damping: 38 } as const;
-
-export const storeUrl = (appid: number) => `https://store.steampowered.com/app/${appid}/`;
-
-/** A short vibration where supported (Android). A bonus: nothing depends on it. */
-function buzz(pattern: number | number[]) {
-  if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(pattern);
-}
 
 interface DeckProps {
   initialCards: CardData[];
@@ -79,11 +77,21 @@ export function Deck({ initialCards, initialWantCount, initialXp }: DeckProps) {
     null,
   );
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const router = useRouter();
+  // Swipes still being saved. The deck updates instantly, but the binder is rendered by the
+  // server, so opening it waits for these first (or a just-wanted game would be missing).
+  const saving = useRef(new Set<Promise<unknown>>());
+  const track = useCallback(<T,>(promise: Promise<T>): Promise<T> => {
+    saving.current.add(promise);
+    const done = () => saving.current.delete(promise);
+    promise.then(done, done);
+    return promise;
+  }, []);
   const [revealed, setRevealed] = useState<Set<number>>(() => new Set());
   const seen = useRef(new Set(initialCards.map((c) => c.appid)));
   const loadingMore = useRef(false);
   const stackRef = useRef<HTMLDivElement>(null);
-  const slotRef = useRef<HTMLDivElement>(null);
+  const slotRef = useRef<HTMLAnchorElement>(null);
   const shownLevel = useRef(levelFor(initialXp).level);
   const xpRef = useRef(initialXp);
   // The mute setting lives in localStorage; on the server (and the first paint) it's "on".
@@ -198,11 +206,9 @@ export function Deck({ initialCards, initialWantCount, initialXp }: DeckProps) {
 
       startTransition(async () => {
         try {
-          const progress = await swipeAction({
-            appid: card.appid,
-            direction,
-            localHour: new Date().getHours(),
-          });
+          const progress = await track(
+            swipeAction({ appid: card.appid, direction, localHour: new Date().getHours() }),
+          );
           commitXp(progress.xp); // the server's number is the real one
           showToasts(progress.unlocked);
         } catch (error) {
@@ -210,7 +216,7 @@ export function Deck({ initialCards, initialWantCount, initialXp }: DeckProps) {
         }
       });
     },
-    [cards, settleDrag, showToasts, commitXp],
+    [cards, settleDrag, showToasts, commitXp, track],
   );
 
   const undo = useCallback(() => {
@@ -228,13 +234,13 @@ export function Deck({ initialCards, initialWantCount, initialXp }: DeckProps) {
     sfx.deal();
     startTransition(async () => {
       try {
-        const total = await undoSwipeAction({ appid: last.card.appid });
+        const total = await track(undoSwipeAction({ appid: last.card.appid }));
         if (total !== null) commitXp(total);
       } catch (error) {
         console.error("[deck] couldn't undo swipe", error);
       }
     });
-  }, [history, commitXp]);
+  }, [history, commitXp, track]);
 
   const flip = useCallback(
     (card: CardData) => {
@@ -251,9 +257,26 @@ export function Deck({ initialCards, initialWantCount, initialXp }: DeckProps) {
     setFlippedCard(null);
   }, []);
 
-  const openOnSteam = useCallback((card: CardData) => {
-    window.open(storeUrl(card.appid), "_blank", "noopener,noreferrer");
-  }, []);
+  // Opens in the Steam app if it answers, else on the website (ADR 0022).
+  const { open: openGame, notice: openNotice } = useOpenGame();
+  const openOnSteam = useCallback(
+    (card: CardData) => void openGame(card.appid, card.name),
+    [openGame],
+  );
+
+  const backActions = useCallback(
+    (card: CardData): BackAction[] => [
+      { label: "Pass", onClick: () => (setFlippedCard(null), decide("pass")) },
+      {
+        label: "Open in Steam",
+        kind: "steam",
+        href: storeUrl(card.appid),
+        onClick: () => openOnSteam(card),
+      },
+      { label: "Want", kind: "accent", onClick: () => (setFlippedCard(null), decide("want")) },
+    ],
+    [decide, openOnSteam],
+  );
 
   const onZone = useCallback((zone: Zone) => {
     if (zone === "none") return;
@@ -415,10 +438,16 @@ export function Deck({ initialCards, initialWantCount, initialXp }: DeckProps) {
         <span className={styles.zoneRule} aria-hidden>
           Play zone
         </span>
-        <div
+        <Link
           ref={slotRef}
+          href="/binder"
           className={styles.collection}
-          aria-label={`Collection: ${wantCount} games`}
+          aria-label={`Binder: ${wantCount} ${wantCount === 1 ? "game" : "games"}`}
+          onClick={(event) => {
+            if (saving.current.size === 0) return;
+            event.preventDefault();
+            void Promise.allSettled([...saving.current]).then(() => router.push("/binder"));
+          }}
         >
           <motion.span
             key={wantPulse}
@@ -428,10 +457,10 @@ export function Deck({ initialCards, initialWantCount, initialXp }: DeckProps) {
             transition={{ type: "spring", stiffness: 420, damping: 12 }}
           >
             {lastWanted && <Image src={lastWanted} alt="" fill sizes="60px" unoptimized />}
-            <span className={styles.collectionCount}>{wantCount}</span>
+            <span className={styles.collectionCount} data-count={wantCount} />
           </motion.span>
-          <span className={styles.zoneLabel}>Collection</span>
-        </div>
+          <span className={styles.zoneLabel}>Binder</span>
+        </Link>
       </div>
 
       <div ref={stackRef} className={styles.stack}>
@@ -566,14 +595,8 @@ export function Deck({ initialCards, initialWantCount, initialXp }: DeckProps) {
         {announcement}
       </p>
 
-      <CardBack
-        card={flippedCard}
-        onClose={unflip}
-        onDecide={(direction) => {
-          setFlippedCard(null);
-          decide(direction);
-        }}
-      />
+      <CardBack card={flippedCard} onClose={unflip} actions={backActions} />
+      {openNotice}
     </section>
   );
 }

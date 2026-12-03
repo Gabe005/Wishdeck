@@ -381,10 +381,15 @@
   text-transform: none;
 }
 
-.action[data-kind="want"] {
+.action[data-kind="accent"] {
   border-color: transparent;
   color: var(--color-stock);
   background: var(--color-accent);
+}
+
+.action:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 
 .flipBack:focus-visible,

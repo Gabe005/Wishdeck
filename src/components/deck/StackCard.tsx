@@ -201,7 +201,7 @@ export function StackCard({
       transition={{ ...STACK, delay: dealDelay }}
       exit="leave"
       variants={{ leave: (t: Throw) => leaveTo(t, Boolean(reduceMotion)) }}
-      aria-hidden={!isTop}
+      inert={!isTop}
     >
       <motion.div style={{ scale: depth === 1 ? lift : 1 }}>
         <motion.div

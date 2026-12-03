@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** updated at the end of each milestone to match what was actually built. **Built so far:** M0 (app, database connection, CI, deploys) and M1 (the catalog pipeline and its tables). The deck, sign-in, recommender and Gamer Type parts are still the plan. Anything that differs from the plan gets a decision record.
+> **Status:** updated at the end of each milestone to match what was actually built. **Built so far:** M0 (app, database connection, CI, deploys), M1 (the catalog pipeline and its tables) and M2 (the deck, guest sessions, the binder, onboarding). Sign-in, the recommender and Gamer Type are still the plan. Anything that differs from the plan gets a decision record.
 
 ## The system in one picture
 
@@ -62,26 +62,34 @@ So when you swipe, nothing calls Steam at all. Cards come from our database, whi
 
 ## Key flows
 
-### Getting a deck and swiping
+### Getting a deck and swiping (built in M2)
 
 ```mermaid
 sequenceDiagram
   participant B as Browser
   participant S as Next.js server
-  participant R as Recommender
   participant D as Postgres
 
-  B->>S: GET /api/deck (session cookie)
-  S->>D: load taste vector + games already owned/swiped
-  S->>R: rank the candidate pool
-  R-->>S: top 10, including 1-2 wildcards, each with a reason
-  S-->>B: 10 cards (next batch is prefetched before you run out)
-  B->>S: POST /api/swipes {appid, direction}
-  S->>D: save the swipe (+ add to want list if right)
-  S->>D: nudge the taste vector
+  B->>S: GET / (with the session cookie, if any)
+  S->>D: find the session by the token's hash
+  opt First visit
+    S-->>B: the starter picks: 30 well-known games + search
+    B->>S: saveStarterPicksAction([3 games])
+    S->>D: create the guest + session, save the picks
+  end
+  S->>D: dealCards: 7 from your 400 best matches + 3 wildcards
+  S-->>B: 10 cards, streamed into the prerendered page
+  B->>B: swipe: the card leaves at once
+  B->>S: swipeAction({ appid, direction })
+  S->>D: swipe + want-list row (one transaction), XP, achievements
+  S-->>B: the XP total + any new achievements
+  B->>S: moreCardsAction, when 4 cards are left
 ```
 
-The browser updates the deck _before_ the server answers (an "optimistic UI"), so swiping never waits on the network. If the request fails, the swipe is queued and retried.
+- **No API routes for the deck.** The browser calls Server Actions (`src/app/actions.ts`), which Next.js turns into POST requests. Each one validates its input with Zod first.
+- **Optimistic UI:** the deck moves on before the server answers, so swiping never waits on the network. Pages rendered on the server, like the binder, must wait for saves still in flight; the Binder link does ([0021](decisions/0021-binder-and-per-card-steam-handoff.md)).
+- **A failed save is logged, not retried.** The swipe stays on screen but isn't stored. Retrying failed saves belongs to Milestone 6's error states.
+- **Milestone 4** swaps the "best matches" step for the recommender: a taste vector built from your swipes, library and wishlist too, with a reason on each card.
 
 ### Signing in through Steam
 
@@ -112,7 +120,7 @@ flowchart TD
   A[GetAppList: every game ID<br/>full scan, or only those changed since last run] --> B[Batches of 200 IDs]
   B --> C[GetItems: name, art, price, reviews, tags]
   C --> D[Validate with Zod]
-  D --> E{Catalog rules:<br/>game, visible, not adult-only,<br/>5+ tags, 1,000+ reviews}
+  D --> E{Catalog rules:<br/>game, visible, not adult-only,<br/>5+ tags, 500+ reviews}
   E -->|qualifies| F[(Upsert only changed rows)]
   E -->|no longer qualifies| G[(Mark delisted)]
   F --> H[Save resume cursor]
@@ -126,20 +134,25 @@ flowchart TD
 
 ## Data model
 
-The catalog tables (top) were built in M1. The user tables (bottom) are still the plan for M2–M3.
+The catalog tables were built in M1, and the user tables in M2. `owned_games` and `steam_wishlist`, and the users columns marked M3 or M4, are still the plan.
 
 ```mermaid
 erDiagram
   games ||--o{ game_tags : "is tagged"
   tags ||--o{ game_tags : "labels"
-  users ||--o{ owned_games : "owns"
-  users ||--o{ steam_wishlist : "imported"
+  games ||--o| game_details : "card back"
+  users ||--o{ sessions : "has"
   users ||--o{ swipes : "makes"
   users ||--o{ wishlist_items : "wants"
-  games ||--o{ owned_games : "in"
-  games ||--o{ steam_wishlist : "in"
+  users ||--o{ starter_picks : "loves"
+  users ||--o{ user_achievements : "earned"
+  users ||--o{ owned_games : "owns (M3)"
+  users ||--o{ steam_wishlist : "imported (M3)"
   games ||--o{ swipes : "in"
   games ||--o{ wishlist_items : "in"
+  games ||--o{ starter_picks : "in"
+  games ||--o{ owned_games : "in"
+  games ||--o{ steam_wishlist : "in"
 
   games {
     int appid PK
@@ -156,6 +169,8 @@ erDiagram
     smallint review_score "1-9, drives rarity"
     text review_label
     timestamptz released_at
+    text_array developers
+    text_array publishers
     int_array content_descriptor_ids
     int popularity_rank "1 = most reviewed"
     timestamptz delisted_at "null while listed"
@@ -174,6 +189,15 @@ erDiagram
     int weight "Steam's raw weight"
     float score "normalized, for the recommender"
   }
+  game_details {
+    int appid PK,FK
+    jsonb requirements "specs, from Steam on demand"
+    jsonb media "screenshots + trailers"
+    timestamptz requirements_fetched_at "refetched after 7 days"
+    timestamptz latest_patch_at
+    text latest_patch_title
+    timestamptz patch_fetched_at "refetched after 1 day"
+  }
   ingest_state {
     text key PK
     jsonb value "resume cursor, last run times"
@@ -181,11 +205,27 @@ erDiagram
   users {
     uuid id PK
     text steam_id UK "null for guests"
-    text persona_name
-    text avatar_url
-    text visibility
-    jsonb taste_vector
-    timestamptz imported_at
+    int xp
+    timestamptz onboarded_at "picked or skipped"
+    timestamptz created_at
+    timestamptz last_seen_at
+    text persona_name "M3"
+    text avatar_url "M3"
+    jsonb taste_vector "M4"
+  }
+  sessions {
+    text token_hash PK "SHA-256 of the cookie's token"
+    uuid user_id FK
+    timestamptz expires_at "a year"
+  }
+  starter_picks {
+    uuid user_id PK,FK
+    int appid PK,FK
+  }
+  user_achievements {
+    uuid user_id PK,FK
+    text achievement_id PK
+    timestamptz unlocked_at
   }
   owned_games {
     uuid user_id FK
@@ -202,7 +242,6 @@ erDiagram
     uuid user_id FK
     int appid FK
     text direction "want or pass"
-    text source "deck or onboarding"
     timestamptz created_at
   }
   wishlist_items {
@@ -216,29 +255,38 @@ erDiagram
 
 Why the Steam wishlist and the Wishdeck want list are separate tables: one is _imported_ (Steam is the source of truth), the other is _ours_. Keeping them apart lets us show the "On Steam" mark by comparing the two after each import.
 
-## Planned code layout
+## Code layout
 
 ```
 repo root
 ├─ src/
-│  ├─ app/                   Next.js routes: pages + API route handlers
-│  │  ├─ page.tsx            the swipe deck
-│  │  ├─ wishlist/           the binder + Send to Steam
-│  │  ├─ me/                 your Gamer Type player card
-│  │  └─ api/                deck, swipes, auth, health
-│  ├─ components/            Card, Deck, Binder, PlayerCard, ...
-│  ├─ lib/
-│  │  ├─ steam/              typed clients, one file per Steam endpoint
-│  │  ├─ recommender/        vectors, scoring, wildcards, reasons
-│  │  ├─ gamer-type/         features, archetype rules, copy
-│  │  ├─ auth/               OpenID verification + sessions
-│  │  └─ db/                 Drizzle schema, migrations, queries
-│  └─ styles/                design tokens
-├─ scripts/ingest/           the catalog pipeline
-├─ tests/                    end-to-end tests (Playwright, from M2)
+│  ├─ app/                   Next.js routes: pages, Server Actions, API routes
+│  │  ├─ page.tsx            the starter picks, then the swipe deck
+│  │  ├─ binder/             the want list (ADR 0021)
+│  │  ├─ design/             the live design specimen
+│  │  ├─ actions.ts          every Server Action
+│  │  ├─ api/                card details, health
+│  │  └─ me/                 your Gamer Type player card (M5)
+│  ├─ components/            card/, deck/, binder/, onboarding/, steam/
+│  └─ lib/
+│     ├─ steam/              typed Steam clients; opening a game (app first)
+│     ├─ catalog/            the ingest pipeline
+│     ├─ cards/ deck/        what a card shows; dealing and swiping
+│     ├─ details/ binder/    the card's back; the binder
+│     ├─ session/            guest sessions
+│     ├─ progression/ sfx/   XP and achievements; sounds
+│     ├─ onboarding/         starter picks and game search
+│     ├─ recommender/        vectors, scoring, wildcards, reasons (M4)
+│     ├─ gamer-type/         features, archetype rules, copy (M5)
+│     └─ db/                 Drizzle schema and connection
+├─ scripts/                  the catalog ingest command line
+├─ e2e/                      browser tests: Playwright + axe (ADR 0024)
+├─ drizzle/                  SQL migrations
 ├─ docs/                     you are here
 └─ .github/workflows/        CI + nightly ingestion
 ```
+
+The [code tour](code-tour.md) goes through each folder.
 
 The rule behind this layout: **`lib/` holds plain TypeScript with no React and no Next.js.** The recommender, the Gamer Type engine and the Steam clients can be unit-tested, and run from scripts, without a browser or a server.
 
@@ -249,9 +297,10 @@ Unit tests (Vitest) sit **next to the file they test**: `src/lib/env.ts` is test
 - **The Steam Web API key lives only in server environment variables** (`STEAM_API_KEY`). It never reaches the browser and is never committed (`.env.local` is git-ignored).
 - **Every Steam login is verified.** The server sends the signed response back to Steam (`check_authentication`) and checks that `openid.claimed_id` matches `https://steamcommunity.com/openid/id/<17 digits>` and that `openid.return_to` is our own URL. Without this check, anyone could forge a login as anyone.
 - **We hold almost nothing sensitive.** We never see a Steam password and store no Steam tokens, only the public SteamID64.
-- **Sessions** are signed cookies that JavaScript can't read (`HttpOnly`), are only sent over HTTPS (`Secure`), and use `SameSite=Lax` to stop cross-site request forgery.
+- **Sessions** are a random 256-bit token in a cookie that JavaScript can't read (`HttpOnly`), only sent over HTTPS (`Secure`), with `SameSite=Lax` against cross-site request forgery. The database stores only the token's SHA-256 hash, so a leaked sessions table can't be used to log in (built in M2).
+- **Every Server Action validates its input** with Zod. Anyone can send the POST request behind one, not just our pages.
 - **Store text is rendered as text.** Steam descriptions contain HTML entities; we decode them and never inject raw HTML.
-- **Our own API routes are rate-limited**, so a script can't burn through the free tiers.
+- **Our own routes and actions will be rate-limited**, so a script can't burn through the free tiers. Not built yet: planned before launch (M6).
 
 ## Deliberately out of scope
 

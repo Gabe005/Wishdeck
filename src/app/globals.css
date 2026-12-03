@@ -11,6 +11,9 @@
   --color-ink: #1b1915;
   --color-ink-soft: #48443d;
   --color-accent: #c8422b;
+  /* The accent for small text and small pills: 5.9:1 on card stock (WCAG AA needs 4.5:1;
+     the accent itself is 4.2:1, fine for big type and fills only). */
+  --color-accent-deep: #a3321d;
   --color-table: #131417;
   --color-table-raised: #1c1d21;
   --color-chalk: #e9e4da;

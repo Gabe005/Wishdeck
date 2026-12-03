@@ -156,6 +156,12 @@ export const sfx = {
       hiss(ac, { from: 3200, to: 1400, dur: 0.08, gain: 0.22 });
       hiss(ac, { from: 2600, to: 1100, at: 0.09, dur: 0.1, gain: 0.18 });
     }),
+  /** Turning a binder page: a soft paper sweep and the page settling. */
+  page: () =>
+    play((ac) => {
+      hiss(ac, { from: 1600, to: 500, dur: 0.22, gain: 0.2 });
+      tone(ac, { freq: 110, to: 70, at: 0.16, dur: 0.08, type: "triangle", gain: 0.12 });
+    }),
   /** A Holo card revealed: bright bells over a shimmer. */
   holo: () =>
     play((ac) => {

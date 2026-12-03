@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { useEffect, useEffectEvent } from "react";
+import { buzz } from "@/lib/haptics";
 import { sfx } from "@/lib/sfx/sfx";
 import styles from "./deck.module.css";
 
@@ -28,7 +29,7 @@ export function HoloReveal({ onDone }: { onDone: () => void }) {
   const finish = useEffectEvent(onDone);
   useEffect(() => {
     sfx.holo();
-    if ("vibrate" in navigator) navigator.vibrate([14, 50, 14]);
+    buzz([14, 50, 14]);
     const timer = window.setTimeout(() => finish(), 1700);
     return () => window.clearTimeout(timer);
   }, []);

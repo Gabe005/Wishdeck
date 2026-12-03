@@ -1,0 +1,91 @@
+/* A game card shrunk to fit a binder pocket or the starter-picks grid (ADRs 0021, 0023). */
+
+.mini {
+  display: block;
+  width: 100%;
+  padding: 4px;
+  border-radius: 7px;
+  background: var(--frame);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.35);
+}
+
+/* Sizes inside the mini card use cqi (1% of the card's own width), so the ten stars and
+   the price always fit, whatever size the pocket is. */
+.miniFace {
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr;
+  gap: 3px; /* not cqi: on the container itself, cqi would measure an outer container */
+  aspect-ratio: 63 / 88;
+  overflow: hidden;
+  padding-bottom: 5px;
+  border-radius: 4px;
+  text-align: left;
+  color: var(--color-ink);
+  background: var(--color-stock);
+}
+
+.miniArt {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 460 / 215;
+  object-fit: cover;
+}
+
+.miniName {
+  display: -webkit-box;
+  padding: 0 6cqi;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(10px, 13.5cqi, 18px);
+  line-height: 1.02;
+  /* Always two lines tall: a clipped (overflow: hidden) grid item may otherwise be squeezed
+     below its content, and every card's stars sit at the same height. */
+  min-height: 2.04em;
+  text-transform: uppercase;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.miniStars {
+  display: flex;
+  gap: 1px;
+  padding: 0 6cqi;
+}
+
+.miniStars svg {
+  /* Ten stars and nine gaps across the card, never bigger than 11px. */
+  width: min(11px, calc((88cqi - 9px) / 10));
+  height: min(11px, calc((88cqi - 9px) / 10));
+  fill: var(--color-accent);
+  stroke: var(--color-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.miniFoot {
+  display: grid;
+  align-self: end;
+  gap: 1px;
+  padding: 0 6cqi;
+  font-family: var(--font-mono);
+  font-size: clamp(7.5px, 9.6cqi, 12px);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.miniTier {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-ink-soft);
+}
+
+.miniPrice b {
+  margin-right: 3px;
+  color: var(--color-accent-deep);
+}

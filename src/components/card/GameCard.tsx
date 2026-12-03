@@ -113,6 +113,7 @@ export function GameCard({
           {/* Level stars: the review score, out of 10 (ADR 0019). */}
           <p
             className={styles.stars}
+            role="img"
             aria-label={`${stars} of 10 stars: ${card.reviewPct}% positive reviews`}
           >
             {Array.from({ length: stars }, (_, i) => (

@@ -17,27 +17,39 @@ import styles from "./card-back.module.css";
 import { loadDetails } from "./details-cache";
 import { Gallery } from "./Gallery";
 
+/** A button in the card back footer. The deck shows Pass / Open / Want; the binder its own. */
+export interface BackAction {
+  label: string;
+  onClick: () => void;
+  /** "steam": the wider middle button. "accent": the filled red button. */
+  kind?: "steam" | "accent";
+  /** Makes it a real link (middle-click, copy link); a plain click still runs onClick. */
+  href?: string;
+  /** For a button whose job is done, e.g. "Sent to Steam". */
+  disabled?: boolean;
+}
+
 interface CardBackProps {
   card: CardData | null;
   onClose: () => void;
-  onDecide: (direction: "want" | "pass") => void;
+  actions: (card: CardData) => BackAction[];
 }
 
 /**
  * The back of the card (ADR 0020): swiping up flips the card over to a stat sheet with the
  * media gallery, stat blocks, credits and the system "loadout".
  */
-export function CardBack({ card, onClose, onDecide }: CardBackProps) {
+export function CardBack({ card, onClose, actions }: CardBackProps) {
   return (
     <AnimatePresence>
-      {card && <Back key={card.appid} card={card} onClose={onClose} onDecide={onDecide} />}
+      {card && <Back key={card.appid} card={card} onClose={onClose} actions={actions} />}
     </AnimatePresence>
   );
 }
 
 const FLIP = { type: "spring", stiffness: 240, damping: 24, mass: 0.9 } as const;
 
-function Back({ card, onClose, onDecide }: CardBackProps & { card: CardData }) {
+function Back({ card, onClose, actions }: CardBackProps & { card: CardData }) {
   const [details, setDetails] = useState<GameDetails | null>(null);
   const [failed, setFailed] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
@@ -117,7 +129,7 @@ function Back({ card, onClose, onDecide }: CardBackProps & { card: CardData }) {
               <h2 id="back-title" className={styles.title}>
                 {card.name}
               </h2>
-              <p className={styles.stars} aria-label={`${stars} of 10 stars`}>
+              <p className={styles.stars} role="img" aria-label={`${stars} of 10 stars`}>
                 {Array.from({ length: stars }, (_, i) => (
                   <svg key={i} viewBox="0 0 24 24" aria-hidden>
                     <path d="M12 1.8l3.1 6.6 7.1.9-5.2 4.9 1.3 7.1L12 17.8l-6.3 3.5 1.3-7.1-5.2-4.9 7.1-.9z" />
@@ -200,20 +212,35 @@ function Back({ card, onClose, onDecide }: CardBackProps & { card: CardData }) {
             </div>
 
             <footer className={styles.actions}>
-              <button type="button" className={styles.action} onClick={() => onDecide("pass")}>
-                Pass
-              </button>
-              <a className={styles.action} data-kind="steam" href={`steam://store/${card.appid}`}>
-                Open in Steam
-              </a>
-              <button
-                type="button"
-                className={styles.action}
-                data-kind="want"
-                onClick={() => onDecide("want")}
-              >
-                Want
-              </button>
+              {actions(card).map((action) =>
+                action.href ? (
+                  <a
+                    key={action.label}
+                    className={styles.action}
+                    data-kind={action.kind}
+                    href={action.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      action.onClick();
+                    }}
+                  >
+                    {action.label}
+                  </a>
+                ) : (
+                  <button
+                    key={action.label}
+                    type="button"
+                    className={styles.action}
+                    data-kind={action.kind}
+                    disabled={action.disabled}
+                    onClick={action.onClick}
+                  >
+                    {action.label}
+                  </button>
+                ),
+              )}
             </footer>
           </div>
         </div>

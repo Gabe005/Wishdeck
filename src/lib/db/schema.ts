@@ -134,6 +134,8 @@ export const users = pgTable("users", {
   steamId: text("steam_id").unique(),
   // Collector XP (ADR 0020). Levels and titles are derived from it, never stored.
   xp: integer("xp").notNull().default(0),
+  // When they finished (or skipped) the first-visit starter picks (ADR 0023).
+  onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -167,6 +169,24 @@ export const swipes = pgTable(
       .references(() => games.appid, { onDelete: "cascade" }),
     // "want" (right) or "pass" (left).
     direction: text("direction", { enum: ["want", "pass"] }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.appid] })],
+);
+
+/**
+ * The "3 games you love" picked on a first visit (ADR 0023). Their tags seed the deck
+ * until the recommender (M4), which keeps using them as a taste signal.
+ */
+export const starterPicks = pgTable(
+  "starter_picks",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    appid: integer("appid")
+      .notNull()
+      .references(() => games.appid, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.appid] })],
