@@ -1,0 +1,45 @@
+/* "Steam didn't open": shown only when the website fallback tab was blocked (ADR 0022). */
+
+.notice {
+  position: fixed;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 24px);
+  padding: 10px 10px 10px 16px;
+  border-radius: 12px;
+  translate: -50% 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-stock);
+  background: var(--color-ink);
+  box-shadow: 0 12px 30px -10px rgb(0 0 0 / 0.6);
+}
+
+.notice a {
+  color: var(--color-stock);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.notice button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 18px;
+  color: var(--color-stock);
+  background: rgb(255 255 255 / 0.1);
+  cursor: pointer;
+}
+
+.notice a:focus-visible,
+.notice button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

@@ -1,40 +1,45 @@
-import { Suspense } from "react";
 import { connection } from "next/server";
-import { checkDatabase } from "@/lib/db/health";
+import { Suspense } from "react";
+import { currentUserId } from "@/app/_lib/session";
+import { Deck } from "@/components/deck/Deck";
+import { StarterPicks } from "@/components/onboarding/StarterPicks";
+import { getDb } from "@/lib/db";
+import { dealCards } from "@/lib/deck/deck";
+import { countWantList } from "@/lib/deck/swipes";
+import { getStarterChoices, getStarterPicks, needsOnboarding } from "@/lib/onboarding/starter";
+import { getXp } from "@/lib/progression/store";
+import styles from "./page.module.css";
 
 /**
- * Milestone 0 status page: proves the app runs and can reach the database.
- * Replaced by the swipe deck in Milestone 2.
+ * The swipe deck. The page shell is prerendered; the cards (which depend on who's visiting)
+ * stream in at request time. A first-time visitor gets the starter picks instead (ADR 0023).
+ * (The database health check lives at /api/health.)
  */
 export default function Home() {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-6">
-      <p className="text-ink/60 font-mono text-xs tracking-[0.2em] uppercase">
-        Milestone 0 · Setup
-      </p>
-      <h1 className="text-5xl font-black tracking-tight">Wishdeck</h1>
-      <p className="text-ink/80 text-lg leading-relaxed">
-        Swipe through Steam games like a deck of cards. The deck arrives in Milestone 2. For now,
-        this page proves the plumbing works.
-      </p>
-      <dl className="border-ink/20 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t pt-4 font-mono text-sm">
-        <dt className="text-ink/60">App</dt>
-        <dd>running</dd>
-        <dt className="text-ink/60">Database</dt>
-        <dd>
-          {/* The shell above is prerendered; this part streams in at request time. */}
-          <Suspense fallback="checking…">
-            <DatabaseStatus />
-          </Suspense>
-        </dd>
-      </dl>
+    <main className={styles.page}>
+      <Suspense fallback={<p className={styles.loading}>Shuffling the deck…</p>}>
+        <DealtDeck />
+      </Suspense>
     </main>
   );
 }
 
-async function DatabaseStatus() {
-  // Opt out of prerendering: check the database on every request, not once at build time.
+async function DealtDeck() {
   await connection();
-  const result = await checkDatabase();
-  return result.ok ? <span>reachable · {result.latencyMs} ms</span> : <span>unreachable</span>;
+  const userId = await currentUserId();
+  const db = getDb();
+  if (await needsOnboarding(db, userId)) {
+    const [choices, picks] = await Promise.all([
+      getStarterChoices(),
+      userId ? getStarterPicks(userId) : Promise.resolve([]),
+    ]);
+    return <StarterPicks choices={choices} initialPicks={picks} />;
+  }
+  const [cards, wantCount, xp] = await Promise.all([
+    dealCards({ userId, exclude: [], limit: 10 }),
+    userId ? countWantList(db, userId) : Promise.resolve(0),
+    userId ? getXp(db, userId) : Promise.resolve(0),
+  ]);
+  return <Deck initialCards={cards} initialWantCount={wantCount} initialXp={xp} />;
 }

@@ -1,0 +1,130 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { currentUserId, requireUserId } from "@/app/_lib/session";
+import { markSent } from "@/lib/binder/binder";
+import { STARTER_PICKS } from "@/lib/onboarding/rules";
+import {
+  finishOnboarding,
+  reopenOnboarding,
+  saveStarterPicks,
+  searchGames,
+} from "@/lib/onboarding/starter";
+import type { CardData } from "@/lib/cards/card";
+import { getDb } from "@/lib/db";
+import { dealCards } from "@/lib/deck/deck";
+import { recordSwipe, undoSwipe } from "@/lib/deck/swipes";
+import {
+  applySwipeProgress,
+  reverseSwipeProgress,
+  type SwipeProgress,
+} from "@/lib/progression/store";
+
+/**
+ * Server Actions: functions the browser calls directly, as if they were local. Next.js turns
+ * each call into a POST request. Anyone can send one, so every input is validated here.
+ */
+
+const appid = z.number().int().positive();
+
+const swipeInput = z.object({
+  appid,
+  direction: z.enum(["want", "pass"]),
+  // The person's local hour, for the Night Owl achievement. Not trusted for anything else.
+  localHour: z.number().int().min(0).max(23).optional(),
+});
+
+/**
+ * Record a swipe, award its XP and check achievements. The first swipe creates the guest
+ * account and its session cookie.
+ */
+export async function swipeAction(input: z.input<typeof swipeInput>): Promise<SwipeProgress> {
+  const { appid, direction, localHour } = swipeInput.parse(input);
+  const userId = await requireUserId();
+  const db = getDb();
+  await recordSwipe(db, userId, appid, direction);
+  return applySwipeProgress(db, userId, appid, direction, localHour ?? null);
+}
+
+/** Undo a swipe and take back its XP. Returns the new XP total (null if nothing changed). */
+export async function undoSwipeAction(input: { appid: number }): Promise<number | null> {
+  const parsed = z.object({ appid }).parse(input);
+  const userId = await currentUserId();
+  if (!userId) return null;
+  const db = getDb();
+  const direction = await undoSwipe(db, userId, parsed.appid);
+  return direction ? reverseSwipeProgress(db, userId, parsed.appid, direction) : null;
+}
+
+const moreInput = z.object({ exclude: z.array(appid).max(500) });
+
+/** The next cards for the deck, skipping everything the browser already has. */
+export async function moreCardsAction(input: z.input<typeof moreInput>): Promise<CardData[]> {
+  const { exclude } = moreInput.parse(input);
+  return dealCards({ userId: await currentUserId(), exclude, limit: 10 });
+}
+
+// ── Binder (ADR 0021) ──────────────────────────────────────────────────────────────────
+
+/**
+ * Note that "Wishlist on Steam" was clicked for a game. Returns when it was first sent
+ * (null if it isn't on this person's want list, or was already marked).
+ */
+export async function markSentAction(input: { appid: number }): Promise<string | null> {
+  const parsed = z.object({ appid }).parse(input);
+  const userId = await currentUserId();
+  return userId ? markSent(getDb(), userId, parsed.appid) : null;
+}
+
+/**
+ * Take a game out of the binder. It becomes a pass, so the deck won't deal it again.
+ * XP isn't changed: the swipe still happened.
+ */
+export async function removeFromBinderAction(input: { appid: number }): Promise<void> {
+  const parsed = z.object({ appid }).parse(input);
+  const userId = await currentUserId();
+  if (userId) await recordSwipe(getDb(), userId, parsed.appid, "pass");
+}
+
+// ── Onboarding (ADR 0023) ─────────────────────────────────────────────────────────────
+
+/** Search the catalog by name for the starter-picks screen. */
+export async function searchGamesAction(input: { query: string }): Promise<CardData[]> {
+  const { query } = z.object({ query: z.string().max(80) }).parse(input);
+  return searchGames(query);
+}
+
+const picksInput = z.object({
+  appids: z
+    .array(appid)
+    .length(STARTER_PICKS)
+    .refine((ids) => new Set(ids).size === ids.length, "Each pick must be a different game"),
+});
+
+/**
+ * Save the 3 starter picks, creating the guest on the way, then refresh the page so the
+ * server deals a deck seeded by them.
+ */
+export async function saveStarterPicksAction(input: z.input<typeof picksInput>): Promise<void> {
+  const { appids } = picksInput.parse(input);
+  await saveStarterPicks(getDb(), await requireUserId(), appids);
+  refresh();
+}
+
+/**
+ * Skip the picker. A first-time visitor gets random cards (the guest is created so the
+ * choice is remembered); someone re-picking keeps the picks they had.
+ */
+export async function skipStarterPicksAction(): Promise<void> {
+  await finishOnboarding(getDb(), await requireUserId());
+  refresh();
+}
+
+/** Pick your 3 games again: back to the picker, pre-filled with the current picks. */
+export async function repickStarterAction(): Promise<void> {
+  const userId = await currentUserId();
+  if (userId) await reopenOnboarding(getDb(), userId);
+  redirect("/");
+}

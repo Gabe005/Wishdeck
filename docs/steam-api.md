@@ -6,20 +6,21 @@ All of Wishdeck's data about games and players comes from the sources below. Loo
 
 ## At a glance
 
-| Source                             | We use it for                                                             | Needs our API key?         | Verified (2026-11-30)                    |
-| ---------------------------------- | ------------------------------------------------------------------------- | -------------------------- | ---------------------------------------- |
-| `IStoreService/GetAppList/v1`      | The list of every game's ID (the catalog's seed list)                     | **Yes** (HTTP 403 without) | ✓ Works (202,904 games)                  |
-| `IStoreBrowseService/GetItems/v1`  | **Everything on a card**, plus tags and reviews, up to 250 games per call | No                         | ✓ Works                                  |
-| `IStoreService/GetTagList/v1`      | Tag ID → name (446 tags)                                                  | No                         | ✓ Works                                  |
-| Store `api/appdetails`             | Fallback for one game's details                                           | No                         | ✓ Works (one game per call)              |
-| Store `appreviews`                 | Not used                                                                  | No                         | ✗ Returned the HTML store page, not JSON |
-| SteamSpy API                       | Not used ([ADR 0014](decisions/0014-catalog-from-steam-getitems.md))      | No                         | ✓ Works                                  |
-| `ISteamApps/GetAppList/v2`         | Not used                                                                  | No                         | ✗ HTTP 404: retired                      |
-| Sign in through Steam (OpenID 2.0) | Knowing who the user is (SteamID64)                                       | No                         | Milestone 3                              |
-| `ISteamUser/GetPlayerSummaries/v2` | Name, avatar, profile visibility                                          | Yes                        | Milestone 3                              |
-| `IPlayerService/GetOwnedGames/v1`  | Library + playtime                                                        | Yes                        | Milestone 3                              |
-| `IWishlistService/GetWishlist/v1`  | Reading the user's Steam wishlist                                         | No                         | Milestone 3                              |
-| `steam://` links + store URLs      | Opening a game from a card                                                | No                         | Milestone 2                              |
+| Source                             | We use it for                                                                                      | Needs our API key?         | Verified (2026-11-30)                 |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------- |
+| `IStoreService/GetAppList/v1`      | The list of every game's ID (the catalog's seed list)                                              | **Yes** (HTTP 403 without) | ✓ Works (202,904 games)               |
+| `IStoreBrowseService/GetItems/v1`  | **Everything on a card**, plus tags and reviews, up to 250 games per call                          | No                         | ✓ Works                               |
+| `IStoreService/GetTagList/v1`      | Tag ID → name (446 tags)                                                                           | No                         | ✓ Works                               |
+| Store `api/appdetails`             | System requirements for the details sheet ([ADR 0016](decisions/0016-card-details-on-swipe-up.md)) | No                         | ✓ Works (one game per call)           |
+| `ISteamNews/GetNewsForApp/v2`      | Latest patch date for the details sheet                                                            | No                         | ✓ Works                               |
+| Store `appreviews`                 | Not used: review text is unavailable                                                               | No                         | ✗ 302 redirect to the store home page |
+| SteamSpy API                       | Not used ([ADR 0014](decisions/0014-catalog-from-steam-getitems.md))                               | No                         | ✓ Works                               |
+| `ISteamApps/GetAppList/v2`         | Not used                                                                                           | No                         | ✗ HTTP 404: retired                   |
+| Sign in through Steam (OpenID 2.0) | Knowing who the user is (SteamID64)                                                                | No                         | Milestone 3                           |
+| `ISteamUser/GetPlayerSummaries/v2` | Name, avatar, profile visibility                                                                   | Yes                        | Milestone 3                           |
+| `IPlayerService/GetOwnedGames/v1`  | Library + playtime                                                                                 | Yes                        | Milestone 3                           |
+| `IWishlistService/GetWishlist/v1`  | Reading the user's Steam wishlist                                                                  | No                         | Milestone 3                           |
+| `steam://` links + store URLs      | Opening a game from a card                                                                         | No                         | Milestone 2                           |
 
 ## Where each card field comes from
 
@@ -162,7 +163,19 @@ Tags 87918 and 3964 are "Farming Sim" and "Pixel Graphics" in `GetTagList`. Star
 
 ### Store `appreviews` (not used)
 
-`https://store.steampowered.com/appreviews/<appid>?json=1&...` returned the **HTML store page** (about 1 MB) instead of JSON, with both `num_per_page=0` and `num_per_page=1`. Many tutorials still use it. `GetItems` provides the same summary.
+`https://store.steampowered.com/appreviews/<appid>?json=1&...` no longer serves review data. Rechecked on 2026-11-30 without following redirects: it answers **HTTP 302 → `https://store.steampowered.com/`** for every parameter combination tried (`cursor=*`, `filter=all`, `language=english`, `num_per_page`), and with a browser User-Agent too. Followed, that redirect produces the ~1 MB HTML page we first saw in the spike. Many tutorials still use it.
+
+- The review **summary** (label, % positive, count) comes from `GetItems` instead.
+- Review **text** has no official replacement, so the details sheet links to the game's reviews on Steam ([ADR 0016](decisions/0016-card-details-on-swipe-up.md)).
+
+### `ISteamNews/GetNewsForApp/v2`
+
+`GET https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=<appid>&count=5&tags=patchnotes&maxlength=1`
+
+- Returns `appnews.newsitems[]` with `title`, `date` (a Unix timestamp), `feedlabel` and `tags`. No key needed.
+- `tags=patchnotes` keeps only posts the developer tagged as patch notes. Stardew Valley's newest was "Stardew Valley 1.6.15 Patch now available" (2024-12-20).
+- **Without that filter, news is noisy:** Hades' newest post was a merchandise announcement. "Last updated" therefore uses patch notes only.
+- `maxlength=1` trims each post's body, since we only need the date and title.
 
 ### SteamSpy (not used)
 

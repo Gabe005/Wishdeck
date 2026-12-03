@@ -1,9 +1,12 @@
 import { steamGetJson } from "@/lib/steam/http";
 import {
+  appDetailsResponseSchema,
   appListResponseSchema,
   getItemsResponseSchema,
+  newsResponseSchema,
   storeItemSchema,
   tagListResponseSchema,
+  type AppDetailsData,
   type AppListEntry,
   type StoreItem,
   type SteamTag,
@@ -98,4 +101,55 @@ export async function* iterateAppList({
     if (!hasMore || !last_appid) return;
     lastAppId = last_appid;
   }
+}
+
+// ── On-demand calls for the card's back (ADRs 0016, 0020) ─────────────────────────────────
+// A person is waiting on these, so: few retries and a short timeout. If Steam is slow,
+// the sheet shows what we already have rather than hanging.
+const ON_DEMAND = { maxAttempts: 2, timeoutMs: 8_000 };
+
+export interface RequirementsHtml {
+  minimum?: string;
+  recommended?: string;
+}
+
+/**
+ * The store page data the card's back uses: system requirements, screenshots and
+ * trailers, all from one appdetails call. Null if Steam has no store data for the app.
+ */
+export async function fetchStoreDetails(appid: number): Promise<AppDetailsData | null> {
+  const body = await steamGetJson(
+    `https://store.steampowered.com/api/appdetails?appids=${appid}&cc=us&l=english`,
+    appDetailsResponseSchema,
+    { label: `appdetails (${appid})`, ...ON_DEMAND },
+  );
+  return body[String(appid)]?.data ?? null;
+}
+
+/** The requirements part of a store details response, or null when the game lists none. */
+export function requirementsHtml(data: AppDetailsData | null): RequirementsHtml | null {
+  const requirements = data?.pc_requirements;
+  if (!requirements || Array.isArray(requirements)) return null;
+  return requirements.minimum || requirements.recommended ? requirements : null;
+}
+
+export interface PatchNote {
+  title: string;
+  url: string | null;
+  date: Date;
+}
+
+/** The newest news post the developer tagged as patch notes, or null if there is none. */
+export async function fetchLatestPatchNote(appid: number): Promise<PatchNote | null> {
+  const body = await steamGetJson(
+    `${API}/ISteamNews/GetNewsForApp/v2/?appid=${appid}&count=5&tags=patchnotes&maxlength=1`,
+    newsResponseSchema,
+    { label: `news (${appid})`, ...ON_DEMAND },
+  );
+  const newest = (body.appnews?.newsitems ?? [])
+    .filter((item) => item.tags?.includes("patchnotes"))
+    .sort((a, b) => b.date - a.date)[0];
+  return newest
+    ? { title: newest.title, url: newest.url ?? null, date: new Date(newest.date * 1000) }
+    : null;
 }

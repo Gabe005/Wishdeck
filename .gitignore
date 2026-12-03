@@ -43,3 +43,8 @@ next-env.d.ts
 # ...except the template, which documents every variable
 !.env.example
 .neon
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/

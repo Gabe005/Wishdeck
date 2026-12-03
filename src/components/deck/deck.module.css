@@ -1,0 +1,618 @@
+.deck {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+}
+
+/* The deck's content sits above the glow. (Listed explicitly: a blanket rule here would
+   also override `position: fixed` on overlays, which happened once.) */
+.bar,
+.zones,
+.stack,
+.controls,
+.secondary {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── HUD: wordmark, collector level + XP, sound ────────────────────────────────────── */
+
+.bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: min(560px, 100%);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-chalk);
+}
+
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.level {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid rgb(233 228 218 / 0.2);
+  border-radius: 99px;
+  background: rgb(0 0 0 / 0.25);
+}
+
+.levelBadge {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 99px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  white-space: nowrap; /* "LV 12" must never wrap: the badge is one line tall */
+  color: var(--color-ink);
+  background: linear-gradient(135deg, #c9a344, #f4e3a1 45%, #a97f25);
+}
+
+.levelText {
+  display: grid;
+  gap: 4px;
+}
+
+.levelTitle {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgb(233 228 218 / 0.85);
+}
+
+.xpBar {
+  display: block;
+  width: 84px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgb(233 228 218 / 0.15);
+}
+
+.xpBar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+  transform-origin: left;
+}
+
+.xpFloat {
+  position: absolute;
+  right: 8px;
+  top: -8px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+  color: #f4e3a1;
+  text-shadow: 0 2px 6px rgb(0 0 0 / 0.6);
+  pointer-events: none;
+}
+
+.mute {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgb(233 228 218 / 0.2);
+  border-radius: 99px;
+  color: var(--color-chalk);
+  background: rgb(0 0 0 / 0.25);
+  cursor: pointer;
+}
+
+.mute svg {
+  width: 20px;
+  height: 20px;
+}
+
+.mute[aria-pressed="true"] {
+  color: rgb(233 228 218 / 0.5);
+}
+
+/* ── Playmat zones: the pile you're dealt from, and your collection ────────────────── */
+
+.zones {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: end;
+  gap: 12px;
+  width: min(420px, 100%);
+}
+
+.pile,
+/* The collection slot doubles as the way into the binder (ADR 0021). */
+.collection {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.collection:hover .collectionCard {
+  translate: 0 -3px;
+}
+
+.collection:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+.zoneLabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(233 228 218 / 0.45);
+}
+
+/* Three card backs, slightly fanned: the deck pile. */
+.pileCards {
+  position: relative;
+  width: 40px;
+  height: 56px;
+}
+
+.pileCards i {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  background:
+    repeating-linear-gradient(45deg, transparent 0 5px, rgb(243 237 226 / 0.09) 5px 6px),
+    linear-gradient(135deg, #2c2520, #1a1613);
+  box-shadow:
+    inset 0 0 0 2px rgb(233 228 218 / 0.22),
+    0 2px 4px rgb(0 0 0 / 0.5);
+}
+
+.pileCards i:nth-child(1) {
+  transform: rotate(-7deg) translate(-3px, 2px);
+}
+
+.pileCards i:nth-child(2) {
+  transform: rotate(3deg);
+}
+
+.pileCards i:nth-child(3) {
+  transform: rotate(-1deg) translate(2px, -2px);
+}
+
+.zoneRule {
+  align-self: center;
+  justify-self: stretch;
+  overflow: hidden;
+  border-top: 1.5px dashed rgb(233 228 218 / 0.14);
+  padding-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgb(233 228 218 / 0.3);
+}
+
+/* The collection slot: a dashed outline holding the last card you wanted. */
+.collectionCard {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 56px;
+  overflow: hidden;
+  border: 1.5px dashed rgb(233 228 218 / 0.4);
+  border-radius: 5px;
+  background: rgb(0 0 0 / 0.2);
+}
+
+.collectionCard img {
+  object-fit: cover;
+  opacity: 0.85;
+}
+
+/* Drawn from data-count, so the link's visible text is just "Binder" and its spoken name
+   ("Binder: 3 games") contains it, as WCAG 2.5.3 asks. */
+.collectionCount::after {
+  content: attr(data-count);
+}
+
+.collectionCount {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 99px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--color-stock);
+  background: var(--color-accent-deep);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
+}
+
+/* ── The table glows toward the side the card is heading ───────────────────────────── */
+
+.glow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.glow[data-side="want"] {
+  background: radial-gradient(ellipse 70% 90% at 100% 50%, rgb(200 66 43 / 0.42), transparent 70%);
+}
+
+.glow[data-side="pass"] {
+  background: radial-gradient(ellipse 70% 90% at 0% 50%, rgb(233 228 218 / 0.16), transparent 70%);
+}
+
+/* ── The stack: all cards share one grid cell ──────────────────────────────────────── */
+
+.stack {
+  display: grid;
+  place-items: center;
+  width: min(320px, 80vw);
+  aspect-ratio: 5 / 7;
+  margin-bottom: 22px; /* room for the cards underneath */
+}
+
+.slot {
+  grid-area: 1 / 1;
+  width: 100%;
+}
+
+.draggable {
+  position: relative;
+  touch-action: none; /* the browser mustn't scroll while you're dragging a card */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.draggable[data-top] {
+  cursor: grab;
+}
+
+.draggable[data-top]:active {
+  cursor: grabbing;
+}
+
+.empty {
+  grid-area: 1 / 1;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: rgb(233 228 218 / 0.6);
+}
+
+/* Rotation and scale are set by Motion, so the stamp can slam in. */
+.stamp {
+  position: absolute;
+  z-index: 5;
+  padding: 6px 14px 3px;
+  border: 5px solid currentColor;
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 56px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgb(243 237 226 / 0.92);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.stamp[data-kind="want"] {
+  top: 19%;
+  left: 6%;
+  color: var(--color-accent);
+}
+
+.stamp[data-kind="pass"] {
+  top: 19%;
+  right: 6%;
+  color: var(--color-ink);
+}
+
+.stamp[data-kind="details"] {
+  bottom: 24%;
+  left: 50%;
+  font-size: 44px;
+  color: var(--color-ink);
+}
+
+/* ── Holo reveal: the pack-pull moment ─────────────────────────────────────────────── */
+
+.reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.revealFlash {
+  position: absolute;
+  inset: -6%;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 50% 45%, rgb(255 255 255 / 0.95), transparent 60%),
+    linear-gradient(115deg, #a9ecff, #e3c2ff, #ffd7ae, #c5ffd8, #a9c4ff, #ffc4e5);
+  mix-blend-mode: screen;
+}
+
+.spark {
+  position: absolute;
+  fill: #fff7d6;
+  filter: drop-shadow(0 0 6px rgb(255 230 160 / 0.9));
+}
+
+.revealBanner {
+  position: relative;
+  padding: 8px 18px 5px;
+  border: 4px solid var(--color-ink);
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 42px;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  background: linear-gradient(115deg, #a9ecff, #e3c2ff 25%, #ffd7ae 50%, #c5ffd8 75%, #a9c4ff);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+}
+
+/* ── Controls: chunky, tactile buttons that sink when pressed ──────────────────────── */
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  width: min(320px, 80vw);
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 54px;
+  padding: 0 18px;
+  border: 1px solid rgb(233 228 218 / 0.22);
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-chalk);
+  background: var(--color-table-raised);
+  box-shadow:
+    0 5px 0 #0b0c0e,
+    0 8px 16px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+
+.control:active:not(:disabled) {
+  box-shadow:
+    0 1px 0 #0b0c0e,
+    0 3px 8px rgb(0 0 0 / 0.35);
+}
+
+.control:focus-visible,
+.undo:focus-visible,
+.mute:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.control:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.control[data-kind="details"] {
+  font-size: 18px;
+  letter-spacing: 0.1em;
+}
+
+.chevron {
+  width: 12px;
+  height: 8px;
+}
+
+.control[data-kind="want"] {
+  border-color: transparent;
+  color: var(--color-stock);
+  background: var(--color-accent);
+  box-shadow:
+    0 5px 0 #7d2414,
+    0 8px 18px rgb(200 66 43 / 0.35);
+}
+
+.control[data-kind="want"]:active:not(:disabled) {
+  box-shadow:
+    0 1px 0 #7d2414,
+    0 3px 8px rgb(200 66 43 / 0.35);
+}
+
+.secondary {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.undo {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(233 228 218 / 0.8);
+  background: transparent;
+  cursor: pointer;
+}
+
+.undo:hover:not(:disabled) {
+  color: var(--color-chalk);
+}
+
+.undo:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.hint {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgb(233 228 218 / 0.62);
+}
+
+.hint kbd {
+  font-family: inherit;
+}
+
+/* Keyboard hints only make sense with a keyboard and a mouse. */
+@media (hover: none) {
+  .hint {
+    display: none;
+  }
+}
+
+/* ── Achievement toasts and the level-up banner ────────────────────────────────────── */
+
+.toasts {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  z-index: 60;
+  display: grid;
+  gap: 8px;
+  width: min(360px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast {
+  display: grid;
+  gap: 2px;
+  padding: 12px 16px 12px 56px;
+  border-radius: 14px;
+  color: var(--color-ink);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c8422b' stroke='%231b1915' stroke-width='1.4' stroke-linejoin='round' d='M12 1.8l3.1 6.6 7.1.9-5.2 4.9 1.3 7.1L12 17.8l-6.3 3.5 1.3-7.1-5.2-4.9 7.1-.9z'/%3E%3C/svg%3E")
+      16px 50% / 28px no-repeat,
+    var(--color-stock);
+  box-shadow:
+    inset 0 0 0 2px #c9a344,
+    0 12px 30px rgb(0 0 0 / 0.5);
+}
+
+.toastKicker {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+}
+
+.toastTitle {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.toastText {
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+.levelUp {
+  position: fixed;
+  top: 38%;
+  left: 50%;
+  z-index: 70;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin-left: -130px;
+  width: 260px;
+  padding: 18px 20px 16px;
+  border: 4px solid var(--color-ink);
+  border-radius: 16px;
+  color: var(--color-ink);
+  background: linear-gradient(135deg, #c9a344, #f4e3a1 45%, #a97f25);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.6);
+  pointer-events: none;
+}
+
+.levelUpKicker {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.levelUpLevel {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 64px;
+  line-height: 0.95;
+}
+
+.levelUpTitle {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

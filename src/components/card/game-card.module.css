@@ -1,0 +1,375 @@
+/*
+ * The collectible card (ADR 0009). Sizes inside the card use cqw: 1cqw = 1% of the card's
+ * width, so every part scales together.
+ */
+
+.card {
+  --w: min(320px, 80vw);
+  /* Pointer position, 0..1 (set by GameCard.tsx while a mouse is over the card). */
+  --px: 0.5;
+  --py: 0.5;
+
+  position: relative;
+  width: var(--w);
+  aspect-ratio: 5 / 7; /* a real trading card is 63 x 88 mm */
+  border-radius: calc(var(--w) * 0.045);
+  container-type: inline-size;
+  isolation: isolate;
+  transform: perspective(1100px) rotateX(calc((var(--py) - 0.5) * -12deg))
+    rotateY(calc((var(--px) - 0.5) * 14deg));
+  transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow:
+    0 2px 3px rgb(0 0 0 / 0.35),
+    0 22px 44px -14px rgb(0 0 0 / 0.7);
+}
+
+.card[data-tilting] {
+  transition: transform 90ms linear;
+}
+
+/* Materials (--frame, --strip, --tier-bg) come from [data-rarity] in globals.css. */
+
+/* ── Structure ────────────────────────────────────────────────────────────────────── */
+
+.frame {
+  position: absolute;
+  inset: 0;
+  padding: 3.4cqw;
+  border-radius: inherit;
+  background: var(--frame);
+}
+
+.card[data-rarity="holo"] .frame,
+.card[data-rarity="holo"] .strip,
+.card[data-rarity="holo"] .tier {
+  background-size: 260% 260%;
+  background-position: calc(var(--px) * 100%) calc(var(--py) * 100%);
+  animation: holo-drift 9s ease-in-out infinite alternate;
+}
+
+.card[data-rarity="holo"][data-tilting] .frame,
+.card[data-rarity="holo"][data-tilting] .strip,
+.card[data-rarity="holo"][data-tilting] .tier {
+  animation: none;
+}
+
+@keyframes holo-drift {
+  from {
+    background-position: 0% 30%;
+  }
+  to {
+    background-position: 100% 70%;
+  }
+}
+
+.face {
+  display: grid;
+  grid-template-rows: auto auto auto auto 1fr auto auto;
+  gap: 2.3cqw;
+  height: 100%;
+  padding: 3.6cqw 4.2cqw 2.8cqw;
+  overflow: hidden;
+  border-radius: 2.2cqw;
+  color: var(--color-ink);
+  background-color: var(--color-stock);
+  /* A faint paper grain, so the stock reads as printed card rather than a flat panel. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.09 0 0 0 0 0.07 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 0 1px rgb(27 25 21 / 0.2);
+}
+
+.title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-variation-settings: var(--display-axes);
+  font-size: 8.8cqw;
+  line-height: 0.92;
+  letter-spacing: var(--display-tracking);
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+/* Level stars, right-aligned under the title, like a card game's level row. */
+.stars {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.7cqw;
+  margin: -1.2cqw 0 0;
+}
+
+.star {
+  width: 4.3cqw;
+  height: 4.3cqw;
+  fill: var(--color-accent);
+  stroke: var(--color-ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0.25cqw 0 rgb(27 25 21 / 0.25));
+}
+
+.title[data-long] {
+  font-size: 6.8cqw;
+}
+
+.art {
+  position: relative;
+  aspect-ratio: 460 / 215; /* Steam's header image */
+  overflow: hidden;
+  border-radius: 1.2cqw;
+  background: var(--color-ink);
+}
+
+.artLayer {
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+
+.artLayer[data-active] {
+  opacity: 1;
+}
+
+/* Small segments showing which image the art window is on. */
+.artProgress {
+  position: absolute;
+  z-index: 2;
+  right: 2.2cqw;
+  bottom: 2cqw;
+  left: 2.2cqw;
+  display: flex;
+  gap: 1cqw;
+}
+
+.artProgress span {
+  flex: 1;
+  height: 0.7cqw;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.35);
+  box-shadow: 0 0 1cqw rgb(0 0 0 / 0.4);
+}
+
+.artProgress span[data-active] {
+  background: rgb(255 255 255 / 0.95);
+}
+
+/* An inset rule and a soft inner shadow, as if the art sits in a printed window. */
+.art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.35),
+    inset 0 0 3.5cqw rgb(0 0 0 / 0.28);
+  pointer-events: none;
+}
+
+.foil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: repeating-linear-gradient(
+    115deg,
+    rgb(255 120 200 / 0.55) 0%,
+    rgb(255 220 120 / 0.55) 6%,
+    rgb(120 255 190 / 0.55) 12%,
+    rgb(120 190 255 / 0.55) 18%,
+    rgb(210 140 255 / 0.55) 24%
+  );
+  background-size: 220% 220%;
+  background-position: calc(var(--px) * 100%) calc(var(--py) * 100%);
+  mix-blend-mode: color-dodge;
+  opacity: 0.12;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+}
+
+.card[data-tilting] .foil {
+  opacity: 0.42;
+}
+
+.tier {
+  position: absolute;
+  z-index: 2;
+  top: 2cqw;
+  right: 2cqw;
+  padding: 0.7cqw 2cqw 0.6cqw;
+  border-radius: 99px;
+  font-family: var(--font-mono);
+  font-size: 3cqw;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  background: var(--tier-bg);
+  box-shadow: 0 0.4cqw 1.4cqw rgb(0 0 0 / 0.35);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.4cqw;
+  max-height: 13cqw; /* at most two rows of chips */
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+/* Tag chips: bold enough to read at a glance, like a trading card type badge. */
+.tag {
+  padding: 0.9cqw 2.2cqw 0.8cqw;
+  border-radius: 1cqw;
+  font-family: var(--font-sans);
+  font-size: 3.15cqw;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--color-ink);
+  background: var(--color-stock-shade);
+  box-shadow: inset 0 0 0 1px rgb(27 25 21 / 0.18);
+}
+
+.textBox {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 2cqw;
+  min-height: 0;
+  padding: 2.6cqw 3cqw 2.3cqw;
+  border-radius: 1.2cqw;
+  background: rgb(27 25 21 / 0.045);
+  box-shadow: inset 0 0 0 1px rgb(27 25 21 / 0.14);
+}
+
+.flavor {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  align-self: start;
+  overflow: hidden;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 3.7cqw;
+  line-height: 1.42;
+}
+
+.review {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2cqw;
+  padding-top: 1.8cqw;
+  border-top: 1px dashed rgb(27 25 21 / 0.22);
+}
+
+.reviewLabel {
+  font-family: var(--font-sans);
+  font-size: 3.35cqw;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.reviewStats {
+  font-family: var(--font-mono);
+  font-size: 3.3cqw;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-ink);
+}
+
+/* The price strip bleeds to the card's edges, in the frame's material. */
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 2.2cqw;
+  margin-inline: -4.2cqw;
+  padding: 1.9cqw 4.2cqw 1.6cqw;
+  background: var(--strip);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -1px 0 rgb(0 0 0 / 0.18);
+}
+
+.price {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-variation-settings: var(--display-axes);
+  font-size: 6.4cqw;
+  line-height: 1;
+  letter-spacing: var(--display-tracking);
+}
+
+.original {
+  font-family: var(--font-mono);
+  font-size: 3.4cqw;
+  color: rgb(27 25 21 / 0.75);
+}
+
+.discount {
+  margin-left: auto;
+  padding: 0.6cqw 1.6cqw 0.5cqw;
+  border-radius: 0.8cqw;
+  font-family: var(--font-mono);
+  font-size: 3.5cqw;
+  font-weight: 600;
+  color: var(--color-stock);
+  background: var(--color-accent-deep);
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 2.8cqw;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+}
+
+/* A soft highlight that follows the pointer across the card's surface. */
+.glare {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at calc(var(--px) * 100%) calc(var(--py) * 100%),
+    rgb(255 255 255 / 0.32),
+    rgb(255 255 255 / 0) 55%
+  );
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+}
+
+.card[data-tilting] .glare {
+  opacity: 1;
+}
+
+/* Reduced animation: set on <html> by MotionPreference (system setting, or the in-app
+   toggle), rather than the media query directly, so people can choose for Wishdeck alone. */
+:global(html[data-motion="reduced"]) .card {
+  transform: none;
+  transition: none;
+}
+
+:global(html[data-motion="reduced"]) .card[data-rarity="holo"] .frame,
+:global(html[data-motion="reduced"]) .card[data-rarity="holo"] .strip,
+:global(html[data-motion="reduced"]) .card[data-rarity="holo"] .tier {
+  animation: none;
+}
+
+:global(html[data-motion="reduced"]) .glare {
+  display: none;
+}
+
+:global(html[data-motion="reduced"]) .card[data-tilting] .foil {
+  opacity: 0.12;
+}

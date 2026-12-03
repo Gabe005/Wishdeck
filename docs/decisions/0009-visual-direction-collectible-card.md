@@ -1,6 +1,6 @@
 # 0009. Visual direction: collectible trading cards
 
-- **Status:** Accepted
+- **Status:** Accepted. The "Rarity = review rating" rule is superseded by [0019](0019-rarity-by-obscurity-and-level-stars.md).
 - **Date:** 2026-11-30
 
 ## Context

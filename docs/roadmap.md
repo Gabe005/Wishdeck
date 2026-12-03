@@ -60,14 +60,16 @@ These need your accounts, so they're yours to do. Put secrets into files yoursel
 
 - Design tokens, typefaces, and the collectible card component in every rarity tier ([ADR 0009](decisions/0009-visual-direction-collectible-card.md)).
 - The deck: drag-to-swipe physics, WANT/PASS stamps, buttons, keyboard controls (← pass, → want, Enter opens the game on Steam, Z undoes), and undo.
-- Tapping a card opens it on Steam: a `steam://` link with a fallback to the store website, plus a user setting to choose.
-- Anonymous guest sessions; onboarding where you pick a few tags or favorite games so the first deck isn't random.
-- The want list shown as a binder page, plus the "Send to Steam" handoff ([ADR 0003](decisions/0003-wishlist-in-app-with-steam-handoff.md)).
+- Tapping a card opens it on Steam: a `steam://` link with a fallback to the store website. ~~Plus a user setting to choose.~~ No setting: the app is tried first and the website opens if it doesn't answer ([ADR 0022](decisions/0022-open-games-steam-app-first.md)).
+- Anonymous guest sessions; onboarding where you pick ~~a few tags or~~ 3 favorite games so the first deck isn't random ([ADR 0023](decisions/0023-onboarding-three-games-you-love.md)).
+- The want list shown as a binder page, plus the "Send to Steam" handoff ([ADR 0003](decisions/0003-wishlist-in-app-with-steam-handoff.md)): a 9-pocket binder with a "Wishlist ↗" button on each card ([ADR 0021](decisions/0021-binder-and-per-card-steam-handoff.md)).
 - The next cards and their images load in advance, so the deck never waits.
 - Temporary deck order: popular, well-reviewed games with a simple tag match against your onboarding picks. M4 replaces this.
 
 **Done when:** 50 swipes in a row feel smooth on a mid-range phone; the deck works by touch, mouse and keyboard, and with reduced motion on; an automated accessibility check finds no critical problems.
 **Docs:** `build-guide/02-swipe-deck.md`, `design.md` (the design system), and the start of the code tour.
+
+**Status (2026-12-03): built, awaiting review.** Added along the way: a flippable card back with specs and media, a playmat with card physics and sound, and collector progression ([ADRs 0016–0020](decisions/README.md)). Browser tests (Playwright + axe) moved here from M6 to check accessibility: 12 of 12 runs pass ([ADR 0024](decisions/0024-browser-tests-playwright-axe.md)). Left for you: the 50-swipe feel check on a real phone ([build guide 02](build-guide/02-swipe-deck.md#your-step-50-swipes-on-your-phone)).
 
 ## M3: Sign in through Steam + import
 
@@ -114,7 +116,7 @@ These need your accounts, so they're yours to do. Put secrets into files yoursel
 
 - Loading, empty and error states everywhere: Steam is down, the profile is private, the deck is used up.
 - Performance pass: image sizes, caching, DB indexes.
-- Playwright end-to-end tests for the main flows.
+- Playwright end-to-end tests for the main flows: started in M2 ([ADR 0024](decisions/0024-browser-tests-playwright-axe.md)); here they run in CI against a throwaway Neon branch.
 - Attribution and disclaimer footer.
 - README with screenshots and a demo GIF; production deploy, optionally on a custom domain.
 

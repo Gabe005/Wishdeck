@@ -31,6 +31,8 @@ describe("toCatalogGame", () => {
       reviewLabel: "Overwhelmingly Positive",
       reviewScore: 9,
       contentDescriptorIds: [],
+      developers: ["ConcernedApe"],
+      publishers: ["ConcernedApe"],
     });
     // Same URL the store's appdetails endpoint reported for this game in the spike.
     expect(result.game.headerImage).toBe(
@@ -66,6 +68,22 @@ describe("toCatalogGame", () => {
   it("rejects adult-only games", () => {
     const adult = { ...byId(1245620), content_descriptorids: [3, 5] };
     expect(toCatalogGame(adult)).toEqual({ ok: false, reason: "adult-only" });
+  });
+
+  it("rejects games with frequent nudity or sexual content (descriptor 4)", () => {
+    const explicit = { ...byId(1245620), content_descriptorids: [1, 4, 5] };
+    expect(toCatalogGame(explicit)).toEqual({ ok: false, reason: "adult-only" });
+  });
+
+  it("keeps games with only 'some nudity' (descriptor 1), like Cyberpunk 2077", () => {
+    const mature = { ...byId(1245620), content_descriptorids: [1, 2, 5] };
+    expect(toCatalogGame(mature).ok).toBe(true);
+  });
+
+  it("rejects games tagged Hentai, even when Steam's descriptors miss it", () => {
+    const base = byId(1245620);
+    const tagged = { ...base, tags: [...(base.tags ?? []), { tagid: 9130, weight: 120 }] };
+    expect(toCatalogGame(tagged)).toEqual({ ok: false, reason: "adult-only" });
   });
 
   it("rejects apps that don't exist", () => {

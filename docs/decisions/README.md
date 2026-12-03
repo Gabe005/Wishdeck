@@ -10,19 +10,29 @@ Why keep them: six months from now, or in an interview, the hard question is rar
 - Status is one of: _Proposed_, _Accepted_, _Superseded_.
 - Every record has the same sections: Context → Options considered → Decision → Consequences → Revisit if.
 
-| #                                                   | Decision                                                                                       | Status   |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- | -------- |
-| [0001](0001-platform-responsive-web.md)             | Ship a responsive web app (installable PWA), not a native app                                  | Accepted |
-| [0002](0002-stack-nextjs-typescript.md)             | Build full-stack in Next.js + TypeScript                                                       | Accepted |
-| [0003](0003-wishlist-in-app-with-steam-handoff.md)  | Swipe right saves to our own want list, with a one-click handoff to Steam                      | Accepted |
-| [0004](0004-accounts-guest-first-steam-optional.md) | Guests can swipe immediately; Sign in through Steam is optional                                | Accepted |
-| [0005](0005-catalog-prebuilt-ingestion.md)          | Pre-build the game catalog in our own database                                                 | Accepted |
-| [0006](0006-recommender-tag-vectors.md)             | Recommend with tag vectors that learn from swipes                                              | Accepted |
-| [0007](0007-gamer-type-handwritten-archetypes.md)   | Gamer Type uses hand-written archetypes picked by rules                                        | Accepted |
-| [0008](0008-hosting-vercel-neon.md)                 | Host on Vercel + Neon Postgres, ingest on GitHub Actions                                       | Accepted |
-| [0009](0009-visual-direction-collectible-card.md)   | Visual direction: collectible trading cards                                                    | Accepted |
-| [0010](0010-process-milestones-with-checkpoints.md) | Build in milestones with a review checkpoint after each                                        | Accepted |
-| [0011](0011-docs-markdown-in-repo.md)               | Documentation lives as Markdown in the repo                                                    | Accepted |
-| [0012](0012-name-wishdeck.md)                       | The app is called Wishdeck                                                                     | Accepted |
-| [0013](0013-db-driver-node-postgres.md)             | Connect with node-postgres + Vercel's attachDatabasePool (supersedes part of 0002)             | Accepted |
-| [0014](0014-catalog-from-steam-getitems.md)         | Build the catalog from Steam's app list + GetItems, without SteamSpy (supersedes part of 0005) | Accepted |
+| #                                                           | Decision                                                                                       | Status   |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | -------- |
+| [0001](0001-platform-responsive-web.md)                     | Ship a responsive web app (installable PWA), not a native app                                  | Accepted |
+| [0002](0002-stack-nextjs-typescript.md)                     | Build full-stack in Next.js + TypeScript                                                       | Accepted |
+| [0003](0003-wishlist-in-app-with-steam-handoff.md)          | Swipe right saves to our own want list, with a one-click handoff to Steam                      | Accepted |
+| [0004](0004-accounts-guest-first-steam-optional.md)         | Guests can swipe immediately; Sign in through Steam is optional                                | Accepted |
+| [0005](0005-catalog-prebuilt-ingestion.md)                  | Pre-build the game catalog in our own database                                                 | Accepted |
+| [0006](0006-recommender-tag-vectors.md)                     | Recommend with tag vectors that learn from swipes                                              | Accepted |
+| [0007](0007-gamer-type-handwritten-archetypes.md)           | Gamer Type uses hand-written archetypes picked by rules                                        | Accepted |
+| [0008](0008-hosting-vercel-neon.md)                         | Host on Vercel + Neon Postgres, ingest on GitHub Actions                                       | Accepted |
+| [0009](0009-visual-direction-collectible-card.md)           | Visual direction: collectible trading cards                                                    | Accepted |
+| [0010](0010-process-milestones-with-checkpoints.md)         | Build in milestones with a review checkpoint after each                                        | Accepted |
+| [0011](0011-docs-markdown-in-repo.md)                       | Documentation lives as Markdown in the repo                                                    | Accepted |
+| [0012](0012-name-wishdeck.md)                               | The app is called Wishdeck                                                                     | Accepted |
+| [0013](0013-db-driver-node-postgres.md)                     | Connect with node-postgres + Vercel's attachDatabasePool (supersedes part of 0002)             | Accepted |
+| [0014](0014-catalog-from-steam-getitems.md)                 | Build the catalog from Steam's app list + GetItems, without SteamSpy (supersedes part of 0005) | Accepted |
+| [0015](0015-steam-art-from-steam-cdn.md)                    | Serve game art straight from Steam's CDN, not through Vercel's image optimizer                 | Accepted |
+| [0016](0016-card-details-on-swipe-up.md)                    | Swipe up for details: specs, makers, patch date and a link to reviews                          | Accepted |
+| [0017](0017-media-in-sheet-and-card.md)                     | Screenshots and trailers: a gallery in the details sheet, cycling art on the card              | Accepted |
+| [0018](0018-adult-content-filter.md)                        | Keep sexual content out by default: descriptors 3 and 4, and the Hentai tag                    | Accepted |
+| [0019](0019-rarity-by-obscurity-and-level-stars.md)         | Rarity means obscurity; the review score becomes level stars (supersedes part of 0009)         | Accepted |
+| [0020](0020-game-feel-playmat-physics-sound-progression.md) | Game feel: playmat, card physics, flippable back, quiet sound, collector progression           | Accepted |
+| [0021](0021-binder-and-per-card-steam-handoff.md)           | The want list is a 9-pocket binder, with a "Wishlist on Steam" button on each card             | Accepted |
+| [0022](0022-open-games-steam-app-first.md)                  | Opening a game: the Steam app first, the store website as a fallback                           | Accepted |
+| [0023](0023-onboarding-three-games-you-love.md)             | First visit: pick 3 games you love; their tags seed the deck                                   | Accepted |
+| [0024](0024-browser-tests-playwright-axe.md)                | Browser tests: Playwright with axe, run locally against the dev server                         | Accepted |

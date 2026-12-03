@@ -8,6 +8,48 @@
       "when": 1796015828863,
       "tag": "0000_init_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796030643642,
+      "tag": "0001_add_makers",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796030809783,
+      "tag": "0002_add_game_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796030895510,
+      "tag": "0003_add_guests_swipes",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796032096070,
+      "tag": "0004_add_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796033951145,
+      "tag": "0005_add_progression",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796286716389,
+      "tag": "0006_add_starter_picks",
+      "breakpoints": true
     }
   ]
 }

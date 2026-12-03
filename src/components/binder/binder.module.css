@@ -1,0 +1,442 @@
+/*
+ * The binder (ADR 0021): a vinyl binder lying on the playmat, three metal rings on its
+ * spine, and a page of 9 clear plastic sleeves. Each sleeve holds a shrunken game card.
+ */
+
+.binder {
+  position: relative;
+  z-index: 1; /* above the mat's printed border */
+  display: grid;
+  gap: 12px;
+  width: min(640px, 100%);
+  color: var(--color-chalk);
+}
+
+/* ── Header ────────────────────────────────────────────────────────────────────────── */
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 14px 0 8px;
+  border: 1px solid rgb(233 228 218 / 0.22);
+  border-radius: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--color-chalk);
+  background: var(--color-table-raised);
+  box-shadow:
+    0 4px 0 #0b0c0e,
+    0 6px 12px rgb(0 0 0 / 0.3);
+}
+
+.back:active {
+  box-shadow: 0 1px 0 #0b0c0e;
+  translate: 0 3px;
+}
+
+.back svg,
+.turn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.heading {
+  display: grid;
+  gap: 2px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 44px;
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--color-stock);
+}
+
+.count {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgb(233 228 218 / 0.65);
+}
+
+.sorts {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sort {
+  flex: none;
+  padding: 7px clamp(9px, 2.6vw, 13px);
+  border: 1px solid rgb(233 228 218 / 0.22);
+  border-radius: 99px;
+  font-family: var(--font-mono);
+  font-size: clamp(11px, 2.9vw, 12px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-chalk);
+  background: transparent;
+  cursor: pointer;
+}
+
+.sort[aria-pressed="true"] {
+  border-color: transparent;
+  color: var(--color-ink);
+  background: var(--color-stock);
+}
+
+/* ── The binder itself ─────────────────────────────────────────────────────────────── */
+
+.spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  padding: 10px 10px 10px 0;
+  border-radius: 16px;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 12%),
+    linear-gradient(180deg, #2a2d33, #1d1f23);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    0 2px 3px rgb(0 0 0 / 0.4),
+    0 30px 60px -24px rgb(0 0 0 / 0.85);
+}
+
+/* Three metal rings on the spine. */
+.rings {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+}
+
+.rings i {
+  width: 16px;
+  height: 30px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #6b6f76, #e6e8eb 45%, #8d9198 70%, #4a4d52);
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.6),
+    inset 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+
+.pageStack {
+  position: relative;
+  display: grid;
+  perspective: 1600px;
+}
+
+.page {
+  grid-area: 1 / 1;
+  position: relative;
+  padding: 10px 10px 20px;
+  border-radius: 6px 12px 12px 6px;
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 0%, rgb(255 255 255 / 0.05), transparent 70%), #25272c;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.05),
+    0 1px 2px rgb(0 0 0 / 0.4);
+  transform-origin: left center;
+  backface-visibility: hidden;
+  cursor: grab;
+}
+
+.page:active {
+  cursor: grabbing;
+}
+
+.pageNumber {
+  position: absolute;
+  right: 12px;
+  bottom: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgb(233 228 218 / 0.35);
+}
+
+.pockets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pocket {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* A clear plastic sleeve, with a glossy streak across it. */
+.sleeve,
+.emptySleeve {
+  position: relative;
+  display: block;
+  padding: 4px;
+  border: 0;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.05);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.13),
+    inset 0 12px 18px -14px rgb(255 255 255 / 0.3);
+}
+
+.sleeve {
+  width: 100%; /* a block-level button still sizes to its content unless told otherwise */
+  min-width: 0;
+  cursor: pointer;
+  transition: translate 160ms ease;
+}
+
+.sleeve::after,
+.emptySleeve::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.12) 42%,
+    transparent 56%
+  );
+  pointer-events: none;
+}
+
+.sleeve:hover {
+  translate: 0 -3px;
+}
+
+.emptySleeve {
+  aspect-ratio: 63 / 88;
+}
+
+/* "Sent": stamped across the sleeve once you've opened it on Steam. */
+.sticker {
+  position: absolute;
+  top: 15%;
+  left: 50%;
+  padding: 1px 8px 0;
+  border: 2px solid var(--color-accent);
+  border-radius: 4px;
+  translate: -50% 0;
+  rotate: -10deg;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(12px, 3.4vw, 18px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  background: rgb(243 237 226 / 0.9);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+}
+
+.sticker[data-confirmed="true"] {
+  border-color: var(--color-ink);
+  color: var(--color-ink);
+}
+
+/* The per-card "Wishlist on Steam" button. */
+.wishlist {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 2.6vw, 12px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--color-ink);
+  background: var(--color-stock);
+  box-shadow: 0 3px 0 #0b0c0e;
+}
+
+.wishlist:active {
+  box-shadow: 0 1px 0 #0b0c0e;
+  translate: 0 2px;
+}
+
+.wishlist[data-sent="true"] {
+  color: rgb(233 228 218 / 0.75);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgb(233 228 218 / 0.25);
+}
+
+/* ── Empty binder ──────────────────────────────────────────────────────────────────── */
+
+.empty {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px;
+  border-radius: 6px 12px 12px 6px;
+  text-align: center;
+  background: rgb(20 22 25 / 0.72);
+  backdrop-filter: blur(2px);
+}
+
+.emptyTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 36px;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--color-stock);
+}
+
+.emptyText {
+  max-width: 26ch;
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: rgb(233 228 218 / 0.75);
+}
+
+.emptyLink {
+  display: inline-grid;
+  place-items: center;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--color-stock);
+  background: var(--color-accent);
+  box-shadow: 0 5px 0 #7d2414;
+}
+
+/* ── Pager and footnote ────────────────────────────────────────────────────────────── */
+
+.pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+}
+
+.turn {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgb(233 228 218 / 0.22);
+  border-radius: 50%;
+  color: var(--color-chalk);
+  background: var(--color-table-raised);
+  box-shadow: 0 4px 0 #0b0c0e;
+  cursor: pointer;
+}
+
+.turn:active:not(:disabled) {
+  box-shadow: 0 1px 0 #0b0c0e;
+  translate: 0 3px;
+}
+
+.turn:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.pageLabel {
+  min-width: 9ch;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-align: center;
+  color: rgb(233 228 218 / 0.75);
+}
+
+.note {
+  justify-self: center;
+  max-width: 46ch;
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  color: rgb(233 228 218 / 0.55);
+}
+
+.note b {
+  color: var(--color-chalk);
+}
+
+.repick {
+  justify-self: center;
+}
+
+.repick button {
+  padding: 8px 12px;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: rgb(233 228 218 / 0.7);
+  background: none;
+  cursor: pointer;
+}
+
+.repick button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.back:focus-visible,
+.sort:focus-visible,
+.sleeve:focus-visible,
+.wishlist:focus-visible,
+.turn:focus-visible,
+.emptyLink:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+:global(html[data-motion="reduced"]) .sleeve {
+  transition: none;
+}
+
+@media (min-width: 720px) {
+  .pockets {
+    gap: 14px 12px;
+  }
+
+  .page {
+    padding: 14px 14px 24px;
+  }
+}

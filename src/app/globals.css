@@ -1,18 +1,105 @@
 @import "tailwindcss";
 
 /*
- * Placeholder tokens until the design system lands in Milestone 2 (docs/decisions/0009).
- * Print colors, not screen colors: card stock and ink.
+ * Wishdeck design tokens (docs/decisions/0009-visual-direction-collectible-card.md).
+ * Print colors, not screen colors: card stock, ink, and one accent ink. Cards sit on a
+ * dark table. The metallic tier colors live with the card (components/card).
  */
 @theme {
-  --color-stock: #f4efe6;
-  --color-ink: #1b1a17;
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, monospace;
+  --color-stock: #f3ede2;
+  --color-stock-shade: #e4d9c6;
+  --color-ink: #1b1915;
+  --color-ink-soft: #48443d;
+  --color-accent: #c8422b;
+  /* The accent for small text and small pills: 5.9:1 on card stock (WCAG AA needs 4.5:1;
+     the accent itself is 4.2:1, fine for big type and fills only). */
+  --color-accent-deep: #a3321d;
+  --color-table: #131417;
+  --color-table-raised: #1c1d21;
+  --color-chalk: #e9e4da;
+
+  /* The "Poster" pairing (app/fonts.ts), with fallbacks while the web fonts load. */
+  --font-display: var(--font-big-shoulders), Impact, "Arial Narrow", sans-serif;
+  --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "Cascadia Mono", Menlo, monospace;
+}
+
+:root {
+  --display-weight: 800;
+  --display-axes: normal;
+  --display-tracking: 0.005em;
 }
 
 body {
-  background: var(--color-stock);
-  color: var(--color-ink);
+  background: var(--color-table);
+  color: var(--color-chalk);
   font-family: var(--font-sans);
+}
+
+/*
+ * Rarity materials (ADR 0019): the frame, price strip and badge of a card, front or back.
+ * Rarity = obscurity: Common (most reviewed) up to Holo (least reviewed).
+ */
+[data-rarity="gold"] {
+  --frame: linear-gradient(
+    135deg,
+    #5e4612 0%,
+    #c9a344 20%,
+    #f4e3a1 36%,
+    #a97f25 54%,
+    #e6c873 72%,
+    #5e4612 100%
+  );
+  --strip: linear-gradient(90deg, #d9b75c, #f5e6ae 48%, #c39a3e);
+  --tier-bg: #f1dc94;
+}
+
+[data-rarity="silver"] {
+  --frame: linear-gradient(
+    135deg,
+    #50545b 0%,
+    #bfc4cb 20%,
+    #f6f7f9 36%,
+    #858a93 54%,
+    #dde0e4 72%,
+    #50545b 100%
+  );
+  --strip: linear-gradient(90deg, #c5cad1, #f4f5f7 48%, #a9aeb6);
+  --tier-bg: #e6e8eb;
+}
+
+[data-rarity="bronze"] {
+  --frame: linear-gradient(
+    135deg,
+    #43260f 0%,
+    #a86a37 20%,
+    #e5b386 36%,
+    #7d4a22 54%,
+    #c98d5a 72%,
+    #43260f 100%
+  );
+  --strip: linear-gradient(90deg, #cf9461, #edc8a2 48%, #b1733f);
+  --tier-bg: #e6b98f;
+}
+
+[data-rarity="common"] {
+  --frame: linear-gradient(135deg, #34312b, #45413a 50%, #2b2924);
+  --strip: var(--color-stock-shade);
+  --tier-bg: var(--color-stock-shade);
+}
+
+[data-rarity="holo"] {
+  --holo: linear-gradient(
+    115deg,
+    #a9ecff 0%,
+    #e3c2ff 16%,
+    #ffd7ae 32%,
+    #c5ffd8 48%,
+    #a9c4ff 64%,
+    #ffc4e5 80%,
+    #a9ecff 100%
+  );
+  --frame: var(--holo);
+  --strip: var(--holo);
+  --tier-bg: var(--holo);
 }

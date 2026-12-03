@@ -8,21 +8,24 @@ These docs have two readers. One is **you**, building and maintaining the app. T
 2. [Architecture](architecture.md): the moving parts and how data flows between them.
 3. [Steam data sources](steam-api.md): every Steam endpoint we use, what it returns, and its limits and gotchas.
 4. [Decision records](decisions/README.md): each big choice, the options we weighed (with pros and cons), and why we picked one.
-5. **Build guide** (`build-guide/`): one chapter per milestone, written while that milestone is built. It gives the steps, a walkthrough of the code, how to check it works, and what can go wrong.
+5. [Design system](design.md): colors with their contrast, type, card anatomy, motion values, sounds and accessibility rules.
+6. [Code tour](code-tour.md): where everything lives, and the path one swipe takes through the code.
+7. **Build guide** (`build-guide/`): one chapter per milestone, written while that milestone is built. It gives the steps, a walkthrough of the code, how to check it works, and what can go wrong.
    - [00. Project setup](build-guide/00-setup.md)
    - [01. The Steam catalog](build-guide/01-steam-catalog.md)
+   - [02. The swipe deck](build-guide/02-swipe-deck.md)
 
 ## What exists now, and what comes later
 
 | Doc                          | Status                                                             |
 | ---------------------------- | ------------------------------------------------------------------ |
 | Roadmap                      | Written                                                            |
-| Architecture                 | M0–M1 parts built and current; the rest is still the plan          |
-| Steam data sources           | Catalog endpoints verified by the M1 spike; player endpoints in M3 |
-| Decision records 0001–0014   | Written                                                            |
-| Build guide chapters         | 00 (setup) and 01 (Steam catalog) written; one more per milestone  |
-| Design system (`design.md`)  | Milestone 2                                                        |
-| Code tour                    | After Milestone 2                                                  |
+| Architecture                 | M0–M2 parts built and current; the rest is still the plan          |
+| Steam data sources           | Catalog and store-page endpoints verified; player endpoints in M3  |
+| Decision records 0001–0024   | Written                                                            |
+| Build guide chapters         | 00 (setup), 01 (Steam catalog), 02 (swipe deck); one per milestone |
+| Design system (`design.md`)  | Written in Milestone 2                                             |
+| Code tour                    | Started: covers M0–M2; finished in Milestone 6                     |
 | Glossary and lessons learned | Grow over time; finished in Milestone 6                            |
 
 ## Conventions
