@@ -152,3 +152,67 @@ export const appListResponseSchema = z.object({
   }),
 });
 export type AppListEntry = z.infer<typeof appListResponseSchema>["response"]["apps"][number];
+
+// ── Player endpoints (Milestone 3) ───────────────────────────────────────────────────
+// Written from the 2026-12-03 spike (docs/steam-api.md#player-endpoints-milestone-3).
+
+/** ISteamUser/GetPlayerSummaries. An unknown ID gives `players: []`, not an error. */
+export const playerSummariesSchema = z.object({
+  response: z.object({
+    players: z
+      .array(
+        z.object({
+          steamid: z.string(),
+          /** 3 = public. 2 (friends only) and 1 (private) hide the library too. */
+          communityvisibilitystate: z.number().int(),
+          personaname: z.string(),
+          avatarfull: z.string().optional(),
+        }),
+      )
+      .default([]),
+  }),
+});
+
+/**
+ * IPlayerService/GetOwnedGames. A hidden library is `{"response":{}}` (no `games` key),
+ * even on a public profile; an empty one has `game_count: 0`.
+ */
+export const ownedGamesSchema = z.object({
+  response: z.object({
+    game_count: z.number().int().nonnegative().optional(),
+    games: z
+      .array(
+        z.object({
+          appid: z.number().int().positive(),
+          /** Minutes. */
+          playtime_forever: z.number().int().nonnegative(),
+          /** Minutes in the last two weeks; only on recently played games. */
+          playtime_2weeks: z.number().int().nonnegative().optional(),
+          /** Unix time. Missing when reading someone else's library. */
+          rtime_last_played: z.number().int().nonnegative().optional(),
+        }),
+      )
+      .optional(),
+  }),
+});
+
+/** IWishlistService/GetWishlistItemCount: `{}` when hidden, `{ count }` when readable. */
+export const wishlistCountSchema = z.object({
+  response: z.object({ count: z.number().int().nonnegative().optional() }),
+});
+
+/** IWishlistService/GetWishlist. `{}` for an empty AND a hidden wishlist: ask the count first. */
+export const wishlistSchema = z.object({
+  response: z.object({
+    items: z
+      .array(
+        z.object({
+          appid: z.number().int().positive(),
+          priority: z.number().int().optional(),
+          /** Unix time. */
+          date_added: z.number().int().nonnegative().optional(),
+        }),
+      )
+      .optional(),
+  }),
+});

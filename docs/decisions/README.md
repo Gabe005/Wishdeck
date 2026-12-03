@@ -36,3 +36,10 @@ Why keep them: six months from now, or in an interview, the hard question is rar
 | [0022](0022-open-games-steam-app-first.md)                  | Opening a game: the Steam app first, the store website as a fallback                           | Accepted |
 | [0023](0023-onboarding-three-games-you-love.md)             | First visit: pick 3 games you love; their tags seed the deck                                   | Accepted |
 | [0024](0024-browser-tests-playwright-axe.md)                | Browser tests: Playwright with axe, run locally against the dev server                         | Accepted |
+| [0025](0025-guest-merge-newest-swipe-wins.md)               | Merging a guest into a Steam account: the newest swipe wins (supersedes part of 0004)          | Accepted |
+| [0026](0026-steam-openid-hand-rolled-verifier.md)           | Steam sign-in: a hand-rolled OpenID verifier, a one-time state, and an origin allowlist        | Accepted |
+| [0027](0027-steam-import-screen-and-refresh.md)             | Importing from Steam: a short import screen, a daily background refresh                        | Accepted |
+| [0028](0028-private-profiles-name-the-exact-setting.md)     | Private Steam profiles: name the exact setting, with steps to fix it                           | Accepted |
+| [0029](0029-m3-deck-exclude-owned-seed-from-playtime.md)    | Milestone 3 deck: skip what you own, seed from what you play                                   | Accepted |
+| [0030](0030-sign-in-in-the-hud-valve-button.md)             | Sign-in lives in the HUD: Valve's button, then an avatar chip                                  | Accepted |
+| [0031](0031-testing-sign-in-seeded-sessions.md)             | Testing sign-in: recorded Steam answers, seeded sessions, one real sign-in                     | Accepted |

@@ -68,6 +68,7 @@ The **mini card** (binder pockets, the starter picker) keeps the frame, art, nam
 - **Playmat** (`src/app/page.module.css`): felt noise texture, a lamp light from above, a printed border inset 8px. Zones: draw pile, play zone, Binder slot.
 - **Card back** (`src/components/deck/card-back.module.css`): the same frame, a stat sheet on the stock.
 - **Binder** (`src/components/binder/`): vinyl cover, three metal rings, a page of 9 clear sleeves with a glossy streak.
+- **Import screen** (`src/components/account/`): chalk text straight on the mat, one stock-colored stat sheet like a card's back, and privacy fixes on a raised panel with numbered steps. No sheet of zeros when nothing could be read ([0028](decisions/0028-private-profiles-name-the-exact-setting.md)).
 
 ## Controls
 
@@ -75,6 +76,7 @@ The **mini card** (binder pockets, the starter picker) keeps the frame, art, nam
 - **Pills:** mono uppercase, a 1px chalk outline; the active one is filled with stock.
 - **Focus:** every control shows a 2–3px accent outline on keyboard focus (`:focus-visible`), offset so it never touches the control.
 - **Touch targets:** at least 30px tall (WCAG 2.2 asks for 24px); the main actions are 46–56px.
+- **Sign in through Steam:** Valve's own button image, unchanged ([0030](decisions/0030-sign-in-in-the-hud-valve-button.md)). Signed in, it becomes a round chip: the Steam avatar (or the name's first letter on stock) and the name, which phones hide visually. A small accent dot means Steam is hiding something. The chip's menu is a raised panel above everything on the mat.
 
 ## Motion
 

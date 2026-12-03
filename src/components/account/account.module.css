@@ -1,0 +1,358 @@
+/*
+ * Account screens (Milestone 3): the import screen and the HUD's account chip. Plain and
+ * quiet on the table (rule 5 of ADR 0009): chalk text, one stock-colored stat sheet like a
+ * card's back, the deck's tactile buttons.
+ */
+
+.screen {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 16px;
+  width: min(560px, 100%);
+  margin-top: 8vh;
+  color: var(--color-chalk);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.who strong {
+  font-weight: 600;
+  color: var(--color-stock);
+}
+
+.avatar {
+  flex: none;
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px rgb(233 228 218 / 0.25);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(36px, 9vw, 52px);
+  line-height: 0.92;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--color-stock);
+}
+
+.lede {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.note {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--color-accent);
+  font-size: 14px;
+  line-height: 1.45;
+  background: rgb(0 0 0 / 0.25);
+}
+
+/* The stat sheet: card stock on the table, like a card's back. */
+.sheet {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  border-radius: 16px;
+  color: var(--color-ink);
+  background: var(--color-stock);
+  box-shadow:
+    0 2px 3px rgb(0 0 0 / 0.4),
+    0 18px 40px -18px rgb(0 0 0 / 0.8);
+}
+
+.stat {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--color-stock-shade);
+  box-shadow: inset 0 0 0 1px rgb(27 25 21 / 0.14);
+}
+
+.statLabel {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+}
+
+.statValue {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 34px;
+  line-height: 1;
+}
+
+/* A privacy problem and its fix. */
+.issue {
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid rgb(233 228 218 / 0.18);
+  border-radius: 14px;
+  background: var(--color-table-raised);
+}
+
+.issue p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.issueTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-stock);
+}
+
+.steps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 24px;
+  line-height: 1.5;
+  list-style: decimal; /* the reset strips it, and the order matters here */
+}
+
+.steps li::marker {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: rgb(233 228 218 / 0.7);
+}
+
+.steps a,
+.menu a {
+  color: var(--color-stock);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+/* The deck's tactile button, smaller. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 0 18px;
+  border: 1px solid rgb(233 228 218 / 0.22);
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--color-chalk);
+  background: var(--color-table-raised);
+  box-shadow:
+    0 4px 0 #0b0c0e,
+    0 8px 16px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+
+.button:active {
+  box-shadow: 0 1px 0 #0b0c0e;
+  translate: 0 3px;
+}
+
+.button[data-kind="primary"] {
+  border-color: transparent;
+  color: var(--color-stock);
+  background: var(--color-accent);
+  box-shadow:
+    0 4px 0 #7d2414,
+    0 8px 18px rgb(200 66 43 / 0.3);
+}
+
+.button[aria-disabled="true"] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.button:focus-visible,
+.chip:focus-visible,
+.menuButton:focus-visible,
+.signIn:focus-visible,
+.steps a:focus-visible,
+.menu a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── HUD: Valve's sign-in button, or your avatar chip and its menu ──────────────────── */
+
+.signIn {
+  display: block;
+  flex: none;
+  line-height: 0;
+  border-radius: 4px;
+}
+
+.signIn img {
+  display: block;
+}
+
+.account {
+  position: relative;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  max-width: 170px;
+  padding: 0 12px 0 4px;
+  border: 1px solid rgb(233 228 218 / 0.2);
+  border-radius: 99px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-chalk);
+  background: rgb(0 0 0 / 0.25);
+  cursor: pointer;
+}
+
+.chip img {
+  flex: none;
+  border-radius: 99px;
+}
+
+/* When Steam gave no usable avatar: the persona's first letter. */
+.monogram {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 99px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--color-ink);
+  background: var(--color-stock);
+}
+
+.chipName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A small dot on the chip when Steam is hiding something. */
+.chip[data-issue="true"]::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--color-accent);
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: grid;
+  gap: 10px;
+  width: min(300px, calc(100vw - 36px));
+  padding: 14px;
+  border: 1px solid rgb(233 228 218 / 0.18);
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-chalk);
+  background: var(--color-table-raised);
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.8);
+}
+
+.menu p {
+  margin: 0;
+}
+
+/* A button and the line that reports on it. */
+.menuGroup {
+  display: grid;
+  gap: 6px;
+}
+
+.menuMeta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgb(233 228 218 / 0.75);
+}
+
+.menuButton {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgb(233 228 218 / 0.22);
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--color-chalk);
+  background: rgb(0 0 0 / 0.25);
+  cursor: pointer;
+}
+
+.menuButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* On phones the chip shows just the avatar, to fit the HUD. */
+@media (max-width: 540px) {
+  .chip {
+    padding: 0 4px;
+  }
+
+  .chipName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

@@ -4,7 +4,9 @@ import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { saveStarterPicksAction, searchGamesAction, skipStarterPicksAction } from "@/app/actions";
+import { AccountHud } from "@/components/account/AccountHud";
 import { MiniCard } from "@/components/card/MiniCard";
+import type { SteamAccount } from "@/lib/account/import";
 import type { CardData } from "@/lib/cards/card";
 import { STARTER_PICKS } from "@/lib/onboarding/rules";
 import { sfx } from "@/lib/sfx/sfx";
@@ -22,9 +24,11 @@ interface StarterPicksProps {
   choices: CardData[];
   /** Picks saved earlier, when someone comes back to pick again. */
   initialPicks?: CardData[];
+  /** Signed in through Steam, or null: signing in here can skip the picks (ADR 0030). */
+  account?: SteamAccount | null;
 }
 
-export function StarterPicks({ choices, initialPicks = [] }: StarterPicksProps) {
+export function StarterPicks({ choices, initialPicks = [], account = null }: StarterPicksProps) {
   const [picks, setPicks] = useState<CardData[]>(initialPicks);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<CardData[] | null>(null);
@@ -71,7 +75,10 @@ export function StarterPicks({ choices, initialPicks = [] }: StarterPicksProps) 
   return (
     <section className={styles.picker} aria-labelledby="picks-title">
       <header className={styles.head}>
-        <span className={styles.wordmark}>Wishdeck</span>
+        <div className={styles.topRow}>
+          <span className={styles.wordmark}>Wishdeck</span>
+          <AccountHud account={account} />
+        </div>
         <h1 id="picks-title" className={styles.title}>
           Pick 3 games
           <br />

@@ -25,3 +25,15 @@ describe("parseServerEnv", () => {
     expect(env.STEAM_API_KEY).toBeUndefined();
   });
 });
+
+describe("APP_ORIGIN", () => {
+  it("is optional, and must be a URL when set", () => {
+    expect(parseServerEnv({ DATABASE_URL: validUrl, APP_ORIGIN: "" }).APP_ORIGIN).toBeUndefined();
+    expect(
+      parseServerEnv({ DATABASE_URL: validUrl, APP_ORIGIN: "https://wishdeck.example" }).APP_ORIGIN,
+    ).toBe("https://wishdeck.example");
+    expect(() => parseServerEnv({ DATABASE_URL: validUrl, APP_ORIGIN: "wishdeck" })).toThrow(
+      /APP_ORIGIN must be a URL/,
+    );
+  });
+});

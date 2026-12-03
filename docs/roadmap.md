@@ -84,6 +84,8 @@ These need your accounts, so they're yours to do. Put secrets into files yoursel
 **Done when:** signing in with a public profile changes what the deck shows; a private profile gets a helpful message; guest swipes survive sign-in.
 **Docs:** `build-guide/03-steam-sign-in.md`, with the sign-in sequence diagram and a security checklist.
 
+**Status (2026-12-03): built, awaiting review.** Sign-in is verified with Steam on every login, with a one-time state against login CSRF ([ADR 0026](decisions/0026-steam-openid-hand-rolled-verifier.md)). The import runs on its own screen after sign-in ([0027](decisions/0027-steam-import-screen-and-refresh.md)); private profiles get the exact setting to change ([0028](decisions/0028-private-profiles-name-the-exact-setting.md)); a guest merges into an existing account with the newest swipe winning ([0025](decisions/0025-guest-merge-newest-swipe-wins.md)). The deck stops dealing owned games and seeds from playtime ([0029](decisions/0029-m3-deck-exclude-owned-seed-from-playtime.md)). 135 unit tests and 24 of 24 browser runs pass. Left for you: one real sign-in with your own account, and `APP_ORIGIN` on Vercel ([build guide 03](build-guide/03-steam-sign-in.md#your-step-one-real-sign-in)).
+
 ## M4: The recommender
 
 **Goal:** decks that clearly beat "just show popular games" ([ADR 0006](decisions/0006-recommender-tag-vectors.md)).

@@ -20,9 +20,14 @@ import { cardsFor } from "@/lib/cards/queries";
  * a Holo.
  *
  * The tag match is a dot product of TF-IDF tag scores (ADR 0006): your taste vector is the
- * sum of your picks' tag scores, and a game's match is the sum, over the tags it shares
- * with you, of its score times yours. Distinctive shared tags ("Souls-like") count for
- * more than common ones ("Action").
+ * sum of your seed games' tag scores, and a game's match is the sum, over the tags it
+ * shares with you, of its score times yours. Distinctive shared tags ("Souls-like") count
+ * for more than common ones ("Action").
+ *
+ * **Signed in through Steam** (Milestone 3, ADR 0029): the seed games are your starter
+ * picks plus your most-played games in the catalog, and the deck never deals a game you
+ * own or already have on your Steam wishlist. The recommender (M4) replaces this seeding
+ * with a real, playtime-weighted taste vector.
  */
 export interface DealOptions {
   userId: string | null;
@@ -42,6 +47,9 @@ export const MATCHED_SHARE = 0.7;
  */
 export const MATCH_POOL = 400;
 
+/** How many of your most-played games join the starter picks as seeds (ADR 0029). */
+export const LIBRARY_SEEDS = 10;
+
 export function dealCards({ userId, exclude, limit = 10 }: DealOptions): Promise<CardData[]> {
   const matchedCount = Math.round(limit * MATCHED_SHARE);
   const notExcluded =
@@ -53,16 +61,30 @@ export function dealCards({ userId, exclude, limit = 10 }: DealOptions): Promise
       : sql``;
   const notSwiped = userId
     ? sql`and not exists (select 1 from swipes s where s.user_id = ${userId} and s.appid = g.appid)
-          and not exists (select 1 from starter_picks p where p.user_id = ${userId} and p.appid = g.appid)`
+          and not exists (select 1 from starter_picks p where p.user_id = ${userId} and p.appid = g.appid)
+          and not exists (select 1 from owned_games o where o.user_id = ${userId} and o.appid = g.appid)
+          and not exists (select 1 from steam_wishlist w where w.user_id = ${userId} and w.appid = g.appid)`
     : sql``;
 
-  // With no user (or no picks) the taste vector is empty: no matched cards, all wildcards.
+  // With no user (or no seeds) the taste vector is empty: no matched cards, all wildcards.
   return cardsFor(sql`
-    with taste as (
+    with seeds as (
+      select appid from starter_picks where user_id = ${userId}
+      union
+      select appid from (
+        select o.appid
+        from owned_games o
+        join games g on g.appid = o.appid
+        where o.user_id = ${userId} and o.playtime_minutes > 0
+        order by o.playtime_minutes desc
+        limit ${LIBRARY_SEEDS}
+      ) most_played
+    ),
+    taste as (
       select gt.tag_id, sum(gt.score) as weight
-      from starter_picks p
-      join game_tags gt on gt.appid = p.appid
-      where p.user_id = ${userId} and gt.score is not null
+      from seeds
+      join game_tags gt on gt.appid = seeds.appid
+      where gt.score is not null
       group by gt.tag_id
     ),
     eligible as (

@@ -19,6 +19,18 @@
   padding-top: 6px;
 }
 
+/* The wordmark, and Steam sign-in at the right like on the deck (ADR 0030). Above the
+   grid, so the account menu opens over the cards. */
+.topRow {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+}
+
 .wordmark {
   font-family: var(--font-display);
   font-weight: 800;

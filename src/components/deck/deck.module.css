@@ -21,13 +21,36 @@
 
 .bar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   width: min(560px, 100%);
 }
 
+/* While the account menu is open, the HUD sits above the cards so the menu isn't covered. */
+.bar:has([data-account-menu]) {
+  z-index: 5;
+}
+
+/* Sign in through Steam, or the avatar chip (Milestone 3, ADR 0030). */
+.accountSlot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* On phones the HUD fills its row, so the account gets its own line under it, at the
+   right like on wider screens: Valve's button is 180px wide, and the chip's menu opens
+   leftwards from the right edge, so it stays on screen. */
+@media (max-width: 600px) {
+  .accountSlot {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
 .wordmark {
+  margin-right: auto;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 24px;

@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** updated at the end of each milestone to match what was actually built. **Built so far:** M0 (app, database connection, CI, deploys), M1 (the catalog pipeline and its tables) and M2 (the deck, guest sessions, the binder, onboarding). Sign-in, the recommender and Gamer Type are still the plan. Anything that differs from the plan gets a decision record.
+> **Status:** updated at the end of each milestone to match what was actually built. **Built so far:** M0 (app, database connection, CI, deploys), M1 (the catalog pipeline and its tables), M2 (the deck, guest sessions, the binder, onboarding) and M3 (Sign in through Steam, the library and wishlist import). The recommender and Gamer Type are still the plan. Anything that differs from the plan gets a decision record.
 
 ## The system in one picture
 
@@ -50,15 +50,15 @@ So when you swipe, nothing calls Steam at all. Cards come from our database, whi
 
 ## Components
 
-| Component         | Where it runs                                         | Job                                                            | Decision                                                                                                       |
-| ----------------- | ----------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Web app (UI)      | Browser                                               | Swipe deck, want-list binder, Gamer Type card                  | [0001](decisions/0001-platform-responsive-web.md), [0009](decisions/0009-visual-direction-collectible-card.md) |
-| Next.js server    | Vercel functions                                      | Renders pages, serves the deck, records swipes, holds secrets  | [0002](decisions/0002-stack-nextjs-typescript.md)                                                              |
-| Steam sign-in     | Next.js server                                        | OpenID 2.0 login, sessions, merging guest data into an account | [0004](decisions/0004-accounts-guest-first-steam-optional.md)                                                  |
-| Recommender       | Next.js server (in memory)                            | Ranks games for one user from tag vectors                      | [0006](decisions/0006-recommender-tag-vectors.md)                                                              |
-| Gamer Type engine | Next.js server                                        | Computes stats, picks an archetype, fills in the copy          | [0007](decisions/0007-gamer-type-handwritten-archetypes.md)                                                    |
-| Catalog ingestion | GitHub Actions (`pnpm ingest`, also runnable locally) | Builds and refreshes the game catalog                          | [0005](decisions/0005-catalog-prebuilt-ingestion.md), [0014](decisions/0014-catalog-from-steam-getitems.md)    |
-| Postgres          | Neon                                                  | The single source of truth for games, users, swipes            | [0008](decisions/0008-hosting-vercel-neon.md)                                                                  |
+| Component         | Where it runs                                         | Job                                                            | Decision                                                                                                                                                                                 |
+| ----------------- | ----------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web app (UI)      | Browser                                               | Swipe deck, want-list binder, Gamer Type card                  | [0001](decisions/0001-platform-responsive-web.md), [0009](decisions/0009-visual-direction-collectible-card.md)                                                                           |
+| Next.js server    | Vercel functions                                      | Renders pages, serves the deck, records swipes, holds secrets  | [0002](decisions/0002-stack-nextjs-typescript.md)                                                                                                                                        |
+| Steam sign-in     | Next.js server                                        | OpenID 2.0 login, sessions, merging guest data into an account | [0004](decisions/0004-accounts-guest-first-steam-optional.md), [0025](decisions/0025-guest-merge-newest-swipe-wins.md)–[0028](decisions/0028-private-profiles-name-the-exact-setting.md) |
+| Recommender       | Next.js server (in memory)                            | Ranks games for one user from tag vectors                      | [0006](decisions/0006-recommender-tag-vectors.md)                                                                                                                                        |
+| Gamer Type engine | Next.js server                                        | Computes stats, picks an archetype, fills in the copy          | [0007](decisions/0007-gamer-type-handwritten-archetypes.md)                                                                                                                              |
+| Catalog ingestion | GitHub Actions (`pnpm ingest`, also runnable locally) | Builds and refreshes the game catalog                          | [0005](decisions/0005-catalog-prebuilt-ingestion.md), [0014](decisions/0014-catalog-from-steam-getitems.md)                                                                              |
+| Postgres          | Neon                                                  | The single source of truth for games, users, swipes            | [0008](decisions/0008-hosting-vercel-neon.md)                                                                                                                                            |
 
 ## Key flows
 
@@ -91,7 +91,7 @@ sequenceDiagram
 - **A failed save is logged, not retried.** The swipe stays on screen but isn't stored. Retrying failed saves belongs to Milestone 6's error states.
 - **Milestone 4** swaps the "best matches" step for the recommender: a taste vector built from your swipes, library and wishlist too, with a reason on each card.
 
-### Signing in through Steam
+### Signing in through Steam (built in M3)
 
 ```mermaid
 sequenceDiagram
@@ -99,19 +99,32 @@ sequenceDiagram
   participant S as Next.js server
   participant C as Steam OpenID login
   participant A as Steam Web API
+  participant D as Postgres
 
   B->>S: GET /api/auth/steam
-  S-->>B: redirect to Steam's own login page
+  S->>S: is this origin one of ours? (else 400)
+  S-->>B: state cookie (HttpOnly, 10 min) + redirect to Steam,<br/>return_to = /api/auth/steam/callback?state=…
   B->>C: you log in on steamcommunity.com (we never see your password)
-  C-->>B: redirect back with signed openid.* parameters
-  B->>S: GET /api/auth/steam/callback?openid.*
+  C-->>B: redirect back with signed openid.* fields
+  B->>S: GET /api/auth/steam/callback?state=…&openid.*
+  S->>S: take the state cookie (once); local checks:<br/>return_to, claimed_id, signed fields, nonce age
   S->>C: check_authentication: is this signature genuine?
-  C-->>S: is_valid: true
-  S->>S: read SteamID64, merge guest data, set session cookie
-  S->>A: GetPlayerSummaries, GetOwnedGames, GetWishlist
+  C-->>S: is_valid:true
+  S->>D: one transaction: claim or merge the guest
+  S->>D: new session token, old one deleted
+  S-->>B: redirect to /import
+  B->>S: importFromSteamAction()
+  S->>A: GetPlayerSummaries, GetOwnedGames, GetWishlistItemCount (+ GetWishlist)
   A-->>S: profile, library + playtime, wishlist
-  S-->>B: back to the deck, now personalized
+  S->>D: replace owned_games + steam_wishlist; "Sent" cards become "On Steam"
+  S-->>B: what was read, what changes in the deck, any privacy fix
 ```
+
+- **Nothing in the callback is trusted until Steam confirms it.** The eight checks, and the forged login each one stops, are in [0026](decisions/0026-steam-openid-hand-rolled-verifier.md).
+- **Sign-in never waits on the Web API.** The import runs on `/import` after the session exists, so a slow or down Steam can't break signing in ([0027](decisions/0027-steam-import-screen-and-refresh.md)).
+- **The merge** (a guest signing in to an account that already has data): the newest swipe per game wins ([0025](decisions/0025-guest-merge-newest-swipe-wins.md)).
+- **Refreshing:** "Refresh from Steam" in the account menu (at most once a minute), and a background re-import with `after()` when the last one is over a day old.
+- **Private profiles** are told apart and explained, with steps ([0028](decisions/0028-private-profiles-name-the-exact-setting.md)).
 
 ### Catalog ingestion (built in M1)
 
@@ -134,7 +147,7 @@ flowchart TD
 
 ## Data model
 
-The catalog tables were built in M1, and the user tables in M2. `owned_games` and `steam_wishlist`, and the users columns marked M3 or M4, are still the plan.
+The catalog tables were built in M1, the user tables in M2, and the Steam import tables in M3. The users column marked M4 is still the plan.
 
 ```mermaid
 erDiagram
@@ -146,13 +159,11 @@ erDiagram
   users ||--o{ wishlist_items : "wants"
   users ||--o{ starter_picks : "loves"
   users ||--o{ user_achievements : "earned"
-  users ||--o{ owned_games : "owns (M3)"
-  users ||--o{ steam_wishlist : "imported (M3)"
+  users ||--o{ owned_games : "owns"
+  users ||--o{ steam_wishlist : "imported"
   games ||--o{ swipes : "in"
   games ||--o{ wishlist_items : "in"
   games ||--o{ starter_picks : "in"
-  games ||--o{ owned_games : "in"
-  games ||--o{ steam_wishlist : "in"
 
   games {
     int appid PK
@@ -209,8 +220,10 @@ erDiagram
     timestamptz onboarded_at "picked or skipped"
     timestamptz created_at
     timestamptz last_seen_at
-    text persona_name "M3"
-    text avatar_url "M3"
+    text persona_name "from Steam"
+    text avatar_url "steamstatic.com only"
+    timestamptz steam_imported_at "re-imported after a day"
+    jsonb steam_import "what the last import could read"
     jsonb taste_vector "M4"
   }
   sessions {
@@ -228,14 +241,16 @@ erDiagram
     timestamptz unlocked_at
   }
   owned_games {
-    uuid user_id FK
-    int appid FK
+    uuid user_id PK,FK
+    int appid PK "any Steam game, not only the catalog"
     int playtime_minutes
+    int playtime_recent_minutes "last 2 weeks"
     timestamptz last_played_at
   }
   steam_wishlist {
-    uuid user_id FK
-    int appid FK
+    uuid user_id PK,FK
+    int appid PK "any Steam game"
+    int priority
     timestamptz added_at
   }
   swipes {
@@ -255,6 +270,8 @@ erDiagram
 
 Why the Steam wishlist and the Wishdeck want list are separate tables: one is _imported_ (Steam is the source of truth), the other is _ours_. Keeping them apart lets us show the "On Steam" mark by comparing the two after each import.
 
+`owned_games` and `steam_wishlist` have **no foreign key to `games`**: a library holds games outside our catalog too. Storing them all keeps counts right, and a game that joins the catalog later is already known to be owned. Each import replaces both tables for that user ([0027](decisions/0027-steam-import-screen-and-refresh.md)).
+
 ## Code layout
 
 ```
@@ -263,17 +280,19 @@ repo root
 │  ├─ app/                   Next.js routes: pages, Server Actions, API routes
 │  │  ├─ page.tsx            the starter picks, then the swipe deck
 │  │  ├─ binder/             the want list (ADR 0021)
+│  │  ├─ import/             after signing in: the Steam import (ADR 0027)
 │  │  ├─ design/             the live design specimen
 │  │  ├─ actions.ts          every Server Action
-│  │  ├─ api/                card details, health
+│  │  ├─ api/                card details, health, auth/steam (sign-in)
 │  │  └─ me/                 your Gamer Type player card (M5)
-│  ├─ components/            card/, deck/, binder/, onboarding/, steam/
+│  ├─ components/            card/, deck/, binder/, onboarding/, account/, steam/
 │  └─ lib/
-│     ├─ steam/              typed Steam clients; opening a game (app first)
+│     ├─ steam/              typed Steam clients, OpenID verifier; opening a game
 │     ├─ catalog/            the ingest pipeline
 │     ├─ cards/ deck/        what a card shows; dealing and swiping
 │     ├─ details/ binder/    the card's back; the binder
-│     ├─ session/            guest sessions
+│     ├─ session/            sessions (hashed tokens)
+│     ├─ account/            sign-in, guest merge, Steam import, privacy rules
 │     ├─ progression/ sfx/   XP and achievements; sounds
 │     ├─ onboarding/         starter picks and game search
 │     ├─ recommender/        vectors, scoring, wildcards, reasons (M4)
@@ -295,7 +314,10 @@ Unit tests (Vitest) sit **next to the file they test**: `src/lib/env.ts` is test
 ## Security notes
 
 - **The Steam Web API key lives only in server environment variables** (`STEAM_API_KEY`). It never reaches the browser and is never committed (`.env.local` is git-ignored).
-- **Every Steam login is verified.** The server sends the signed response back to Steam (`check_authentication`) and checks that `openid.claimed_id` matches `https://steamcommunity.com/openid/id/<17 digits>` and that `openid.return_to` is our own URL. Without this check, anyone could forge a login as anyone.
+- **Every Steam login is verified** ([0026](decisions/0026-steam-openid-hand-rolled-verifier.md)). Local checks first: each field once, Steam's endpoint, `return_to` exactly ours, `claimed_id` matching `https://steamcommunity.com/openid/id/7656119<10 digits>`, the important fields signed, a nonce under 5 minutes old. Then Steam itself confirms the signature (`check_authentication`). Without this, anyone could forge a login as anyone.
+- **Login CSRF is blocked by a one-time state** in an HttpOnly cookie and inside the signed `return_to`. A login started in someone else's browser can't sign you in to their account.
+- **Only our own origins can start a sign-in.** `return_to` is built from an allowlist (`APP_ORIGIN`, Vercel's deployment URLs, loopback in development), never from a header alone.
+- **Signing in replaces the session token** (session fixation defense), and signing out is a POST (a Server Action), so another site can't sign you out with a link.
 - **We hold almost nothing sensitive.** We never see a Steam password and store no Steam tokens, only the public SteamID64.
 - **Sessions** are a random 256-bit token in a cookie that JavaScript can't read (`HttpOnly`), only sent over HTTPS (`Secure`), with `SameSite=Lax` against cross-site request forgery. The database stores only the token's SHA-256 hash, so a leaked sessions table can't be used to log in (built in M2).
 - **Every Server Action validates its input** with Zod. Anyone can send the POST request behind one, not just our pages.

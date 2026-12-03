@@ -2,11 +2,11 @@
 
 All of Wishdeck's data about games and players comes from the sources below. Look here for any endpoint's details, limits and gotchas.
 
-> **Status:** the catalog endpoints were **called for real on 2026-11-30** (the Milestone 1 spike), and what they actually returned is recorded below. The player endpoints (sign-in, library, wishlist) are still "from research" until Milestone 3 verifies them.
+> **Status:** the catalog endpoints were **called for real on 2026-11-30** (the Milestone 1 spike), and what they actually returned is recorded below. The player endpoints (sign-in, profile, library, wishlist) were **spiked on 2026-12-03** for Milestone 3 ([details](#player-endpoints-milestone-3)).
 
 ## At a glance
 
-| Source                             | We use it for                                                                                      | Needs our API key?         | Verified (2026-11-30)                 |
+| Source                             | We use it for                                                                                      | Needs our API key?         | Verified                              |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------- |
 | `IStoreService/GetAppList/v1`      | The list of every game's ID (the catalog's seed list)                                              | **Yes** (HTTP 403 without) | ✓ Works (202,904 games)               |
 | `IStoreBrowseService/GetItems/v1`  | **Everything on a card**, plus tags and reviews, up to 250 games per call                          | No                         | ✓ Works                               |
@@ -16,10 +16,10 @@ All of Wishdeck's data about games and players comes from the sources below. Loo
 | Store `appreviews`                 | Not used: review text is unavailable                                                               | No                         | ✗ 302 redirect to the store home page |
 | SteamSpy API                       | Not used ([ADR 0014](decisions/0014-catalog-from-steam-getitems.md))                               | No                         | ✓ Works                               |
 | `ISteamApps/GetAppList/v2`         | Not used                                                                                           | No                         | ✗ HTTP 404: retired                   |
-| Sign in through Steam (OpenID 2.0) | Knowing who the user is (SteamID64)                                                                | No                         | Milestone 3                           |
-| `ISteamUser/GetPlayerSummaries/v2` | Name, avatar, profile visibility                                                                   | Yes                        | Milestone 3                           |
-| `IPlayerService/GetOwnedGames/v1`  | Library + playtime                                                                                 | Yes                        | Milestone 3                           |
-| `IWishlistService/GetWishlist/v1`  | Reading the user's Steam wishlist                                                                  | No                         | Milestone 3                           |
+| Sign in through Steam (OpenID 2.0) | Knowing who the user is (SteamID64)                                                                | No                         | ✓ `check_authentication` (2026-12-03) |
+| `ISteamUser/GetPlayerSummaries/v2` | Name, avatar, profile visibility                                                                   | Yes                        | ✓ Works (2026-12-03)                  |
+| `IPlayerService/GetOwnedGames/v1`  | Library + playtime                                                                                 | Yes                        | ✓ Works (2026-12-03)                  |
+| `IWishlistService/GetWishlist/v1`  | Reading the user's Steam wishlist (with `GetWishlistItemCount`)                                    | No                         | ✓ Works; item shape from Valve's docs |
 | `steam://` links + store URLs      | Opening a game from a card                                                                         | No                         | Milestone 2                           |
 
 ## Where each card field comes from
@@ -183,7 +183,19 @@ Tags 87918 and 3964 are "Farming Sim" and "Pixel Graphics" in `GetTagList`. Star
 
 ---
 
-## Player endpoints (verified in Milestone 3)
+## Player endpoints (Milestone 3)
+
+**Spiked on 2026-12-03** against three real accounts: one public profile that hides its library, one friends-only profile, and one fully public profile with 375 games. Personal fields in the saved fixtures (`src/lib/steam/__fixtures__/`) are replaced with test values. The OpenID login, and the shape of a wishlist _with_ items, are confirmed by the first real sign-in at the M3 checkpoint.
+
+| Call                              | Key? | Typical time | What the spike showed                                                                                  |
+| --------------------------------- | ---- | ------------ | ------------------------------------------------------------------------------------------------------ |
+| OpenID `check_authentication`     | No   | 0.35 s       | Plain text, not JSON: `ns:…\nis_valid:false\n` for a forged login                                      |
+| `GetPlayerSummaries/v2`           | Yes  | 0.3–0.5 s    | `communityvisibilitystate` can be **2** (friends only), not just 1 or 3                                |
+| `GetOwnedGames/v1`                | Yes  | 0.3–0.8 s    | Hidden library = `{"response":{}}` even on a public profile; no last-played times for others' profiles |
+| `GetWishlist/v1`                  | No   | 0.25 s       | `{"response":{}}` for a hidden wishlist **and** for an empty one                                       |
+| `GetWishlistItemCount/v1`         | No   | 0.3 s        | `{}` when hidden, `{"count":0}` when readable and empty: the only way to tell them apart               |
+| Any keyed call without `key`      |      |              | HTTP 400, an HTML page ("Required parameter 'key' is missing")                                         |
+| Any keyed call with a wrong `key` |      |              | HTTP 401, an HTML page ("Retrying will not help")                                                      |
 
 ### Sign in through Steam (OpenID 2.0)
 
@@ -193,30 +205,52 @@ Steam uses **OpenID 2.0**, an older standard than the OAuth used by "Sign in wit
    `openid.ns=http://specs.openid.net/auth/2.0`, `openid.mode=checkid_setup`,
    `openid.return_to=<our callback URL>`, `openid.realm=<our origin>`,
    and `openid.identity` + `openid.claimed_id` both set to `http://specs.openid.net/auth/2.0/identifier_select`.
-2. The user logs in on Steam's own page, and Steam redirects back to our callback with signed `openid.*` parameters.
+   **Verified:** Steam answers HTTP 302 to its own login form (`/openid/loginform/?goto=…`), carrying our parameters along.
+2. The user logs in on Steam's own page, and Steam redirects back to our callback with signed `openid.*` parameters (`openid.mode=id_res`).
 3. `openid.claimed_id` looks like `https://steamcommunity.com/openid/id/7656119XXXXXXXXXX`; the 17-digit number is the **SteamID64**.
-4. **Verify before trusting it.** POST every parameter back to Steam with `openid.mode=check_authentication`, and accept the login only if Steam answers `is_valid:true`. Also check that `openid.return_to` is our URL and that the claimed ID matches the pattern above.
+4. **Verify before trusting it.** POST every parameter back to `https://steamcommunity.com/openid/login` as a form, with `openid.mode` changed to `check_authentication`. **Verified:** the answer is `text/plain` in OpenID's key-value form, one `key:value` per line. A forged login got `is_valid:false`. Accept only `is_valid:true`.
+5. Our own checks on top ([ADR 0026](decisions/0026-openid-hand-rolled-verifier.md)): `openid.op_endpoint` is Steam's, `openid.return_to` is exactly our callback (including the one-time `state` we put in it), `claimed_id` and `identity` match the pattern above and each other, the response nonce is under 5 minutes old, and every one of those fields is in `openid.signed`.
 
 ### `ISteamUser/GetPlayerSummaries/v2`
 
 `GET https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=…&steamids=<id>`
 
-- Returns `response.players[]` with `personaname`, `avatarfull`, `profileurl`, and `communityvisibilitystate` (1 = private, 3 = public).
-- `loccountrycode` appears only if the user made their location public. It could pick their store region later.
+- Returns `response.players[]` with `personaname`, `avatarfull` (hosted on `avatars.steamstatic.com`), `profileurl`, and `communityvisibilitystate`.
+- **Verified:** `communityvisibilitystate` was **3** (public) and **2** (friends only). Valve documents 1 as private. We treat anything but 3 as "not public".
+- Fields like `realname`, `loccountrycode`, `timecreated` appear only when the person made them public. We store none of them: only the name and avatar.
+- An unknown or malformed ID returns HTTP 200 with `players: []`, not an error.
 
 ### `IPlayerService/GetOwnedGames/v1`
 
-`GET https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=…&steamid=<id>&include_appinfo=true&include_played_free_games=true`
+`GET https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=…&steamid=<id>&include_played_free_games=true`
 
-- Returns `response.game_count` and `response.games[]` with `appid`, `name`, `playtime_forever` (in **minutes**), `playtime_2weeks` (only if played recently) and `rtime_last_played` (a Unix timestamp).
-- **Gotcha:** if the user's "Game details" privacy setting isn't public, this returns `{"response":{}}`, an empty result _with no error_. Treat "no games" as "possibly private" and cross-check `communityvisibilitystate`.
+- Returns `response.game_count` and `response.games[]` with `appid` and `playtime_forever` (in **minutes**), plus `playtime_2weeks` only for games played recently.
+- **We leave out `include_appinfo`.** It adds the name and icon of every game: 59 KB instead of 15 KB for 375 games. Our catalog already has the names.
+- **Verified gotcha:** if "Game details" is private, this returns `{"response":{}}`, an empty result _with no error_, **even when the profile itself is public** (the Valve example account in Valve's docs is exactly this case). So "no `games` key" means hidden, and `game_count: 0` means truly empty.
+- **Verified:** `rtime_last_played` and the per-platform playtimes are **missing** when you read someone else's library, so they're optional in our schema.
+- **Playtime can be hidden separately** ("Always keep my total playtime private" under Game details). In the public library we read, 138 of 375 games had 0 minutes, so "some zeros" is normal. Only "every game at 0" counts as hidden playtime.
 
-### `IWishlistService/GetWishlist/v1`
+### `IWishlistService/GetWishlist/v1` and `GetWishlistItemCount/v1`
 
 `GET https://api.steampowered.com/IWishlistService/GetWishlist/v1/?steamid=<id>`
+`GET https://api.steampowered.com/IWishlistService/GetWishlistItemCount/v1/?steamid=<id>`
 
-- Returns `response.items[]` with `appid`, `priority` and `date_added`. Works for public wishlists only.
+- `GetWishlist` returns `response.items[]` with `appid`, `priority` and `date_added` (a Unix timestamp), per Valve's documentation. No key needed. The spike found no public wishlist with items among the accounts tried, so `wishlist-documented-shape.json` is written from the docs, not recorded; the checkpoint sign-in replaces it with a real one.
+- **Verified gotcha:** `GetWishlist` returns `{"response":{}}` both for a hidden wishlist and for an empty public one. `GetWishlistItemCount` tells them apart: `{"response":{}}` when hidden, `{"response":{"count":0}}` when readable. The import asks for the count first, and fetches the list only when there's something to read.
+- A malformed SteamID gets HTTP 400 (an HTML page), not JSON.
 - **Gotcha:** older tutorials use `store.steampowered.com/wishlist/profiles/<id>/wishlistdata/`. Steam retired that endpoint in late 2024, so ignore any guide that uses it.
+
+### Telling privacy settings apart
+
+What the import concludes from the four answers, and what we tell the person ([ADR 0028](decisions/0028-private-profiles-named-case.md)):
+
+| What Steam returned                                | Case            | We say                                                          |
+| -------------------------------------------------- | --------------- | --------------------------------------------------------------- |
+| `communityvisibilitystate` ≠ 3                     | Profile private | Set "My profile" to Public                                      |
+| Profile public, `GetOwnedGames` has no `games` key | Library hidden  | Set "Game details" to Public                                    |
+| Games returned, every `playtime_forever` is 0      | Playtime hidden | Untick "Always keep my total playtime private"                  |
+| `GetWishlistItemCount` has no `count`              | Wishlist hidden | Wishlists follow "Game details": set it to Public               |
+| Everything readable                                | All good        | Counts: games, hours, wishlist, binder cards confirmed on Steam |
 
 ---
 

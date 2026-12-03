@@ -22,6 +22,8 @@ import { isMuted, setMuted, sfx, subscribeMuted } from "@/lib/sfx/sfx";
 import { buzz } from "@/lib/haptics";
 import { storeUrl } from "@/lib/steam/open";
 import { useOpenGame } from "@/components/steam/useOpenGame";
+import { AccountHud } from "@/components/account/AccountHud";
+import type { SteamAccount } from "@/lib/account/import";
 import { CardBack, type BackAction } from "./CardBack";
 import styles from "./deck.module.css";
 import { loadDetails } from "./details-cache";
@@ -43,6 +45,8 @@ interface DeckProps {
   /** How many games are already on this person's want list. */
   initialWantCount: number;
   initialXp: number;
+  /** The Steam account, once signed in (Milestone 3); null for guests. */
+  account: SteamAccount | null;
 }
 
 interface Toast extends UnlockedAchievement {
@@ -57,7 +61,7 @@ interface Toast extends UnlockedAchievement {
  * earn XP and can unlock achievements; the server decides both, and the deck shows its
  * own estimate immediately so nothing waits on the network.
  */
-export function Deck({ initialCards, initialWantCount, initialXp }: DeckProps) {
+export function Deck({ initialCards, initialWantCount, initialXp, account }: DeckProps) {
   const [cards, setCards] = useState(initialCards);
   const [history, setHistory] = useState<{ card: CardData; direction: Direction }[]>([]);
   const [exitThrow, setExitThrow] = useState<Throw>({
@@ -422,6 +426,9 @@ export function Deck({ initialCards, initialWantCount, initialXp }: DeckProps) {
               />
             </svg>
           </button>
+        </div>
+        <div className={styles.accountSlot} data-signed-in={!!account}>
+          <AccountHud account={account} />
         </div>
       </header>
 
