@@ -103,7 +103,7 @@ These need your accounts, so they're yours to do. Put secrets into files yoursel
 
 ## M5: Gamer Type
 
-**Goal:** a player card that's personal, funny and shareable ([ADR 0007](decisions/0007-gamer-type-handwritten-archetypes.md)).
+**Goal:** a player card that's personal, funny and shareable ([ADR 0007](decisions/0007-gamer-type-handwritten-archetypes.md), [ADR 0034](decisions/0034-m5-gamer-type-scored-rules-stored-results.md)).
 
 - Feature extraction: the tags you spend the most hours in, total hours, the share of your library you've never played, the solo vs. multiplayer split, and more.
 - About 15 archetypes plus modifiers, with hand-written copy that fills in your real stats.
