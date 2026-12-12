@@ -1,6 +1,6 @@
 # 0006. Recommend with tag vectors that learn from swipes
 
-- **Status:** Accepted
+- **Status:** Accepted. Built in Milestone 4 as [0032](0032-m4-recommender-in-typescript-weighted-sampling.md) describes; [0033](0033-popularity-prior-and-hidden-gem-slot.md) adds a popularity prior to the score and a hidden-gem card to each hand.
 - **Date:** 2026-11-30
 
 ## Context

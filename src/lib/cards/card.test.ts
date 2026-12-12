@@ -3,6 +3,7 @@ import {
   formatCount,
   formatPrice,
   priceLabel,
+  reasonParts,
   rarityFor,
   serialNumber,
   starsFor,
@@ -76,5 +77,30 @@ describe("serialNumber", () => {
     expect(serialNumber(417, 8193)).toBe("#0417 / 8,193");
     expect(serialNumber(1, 12400)).toBe("#00001 / 12,400");
     expect(serialNumber(null, 8193)).toBe("#—— / 8,193");
+  });
+});
+
+describe("reasonParts", () => {
+  it("explains a match and a wildcard, with the tags set apart", () => {
+    expect(reasonParts({ kind: "match", tags: ["Roguelike", "Co-op"] })).toEqual({
+      lead: "Because you like",
+      tags: "Roguelike + Co-op",
+    });
+    expect(reasonParts({ kind: "wildcard", tags: ["Cozy"] })).toEqual({
+      lead: "Something different:",
+      tags: "Cozy",
+    });
+  });
+
+  it("names only the stronger tag when both won't fit on one line", () => {
+    expect(
+      reasonParts({ kind: "match", tags: ["Open World Survival Craft", "Survival"] })?.tags,
+    ).toBe("Open World Survival Craft");
+  });
+
+  it("prints nothing for an unexplained card", () => {
+    expect(reasonParts(null)).toBeNull();
+    expect(reasonParts(undefined)).toBeNull();
+    expect(reasonParts({ kind: "match", tags: [] })).toBeNull();
   });
 });

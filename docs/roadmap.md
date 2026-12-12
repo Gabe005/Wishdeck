@@ -91,13 +91,15 @@ These need your accounts, so they're yours to do. Put secrets into files yoursel
 **Goal:** decks that clearly beat "just show popular games" ([ADR 0006](decisions/0006-recommender-tag-vectors.md)).
 
 - A taste vector built from the library (weighted by playtime), the Steam wishlist, swipes and onboarding picks.
-- Scoring = taste similarity × review quality. Games you own, already swiped or already want are excluded.
-- Decks of 10 that include 1–2 "wildcards" so the deck can discover new tastes.
+- Scoring = taste similarity × review quality × a popularity prior ([ADR 0033](decisions/0033-popularity-prior-and-hidden-gem-slot.md)). Games you own, already swiped or already want are excluded.
+- Decks of 10 that include ~~1–2~~ 2 "wildcards" so the deck can discover new tastes, plus 1 hidden gem ([ADR 0033](decisions/0033-popularity-prior-and-hidden-gem-slot.md)).
 - A "Because you like Roguelike + Co-op" chip on each card.
 - Unit tests built on sample ("fixture") users, plus an **offline evaluation script**: hide part of a real wishlist and measure how much of it the recommender finds again.
 
 **Done when:** the evaluation beats the popular-games baseline by a clear margin (both numbers recorded in the docs), and the reason chip makes sense on 10 random cards.
 **Docs:** `build-guide/04-recommender.md`, with the math in plain words, a worked example with real numbers, and the evaluation results.
+
+**Status (2026-12-12): built, awaiting review.** The recommender runs in the server's memory ([ADR 0032](decisions/0032-m4-recommender-in-typescript-weighted-sampling.md)). Taste alone lost to the popular-games baseline, so the score gained a popularity prior, and each hand a hidden-gem card to keep rare pulls ([0033](decisions/0033-popularity-prior-and-hidden-gem-slot.md)). On a real played library, hit rate@50 is **23.8% against 17.1%** for popular games; on the 14-game Steam wishlist the two tie at 14.3%, too few games to tell apart ([build guide 04](build-guide/04-recommender.md#evaluation)). Each hand is 7 matches, 1 hidden gem and 2 wildcards, and every card prints its reason. Left for you: read the 10-card sample in the guide (or run `pnpm deck:sample`) and judge the reasons; more profiles would make the numbers sturdier.
 
 ## M5: Gamer Type
 

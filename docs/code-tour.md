@@ -58,7 +58,8 @@ docs/              You are here
 | `steam/`       | Steam clients (validated with Zod), `openid.ts` (the login verifier), `player.ts` (profile, library, wishlist) and `open.ts` (app-first opening) | M1–M3    |
 | `catalog/`     | The ingest pipeline: extract, transform, load, then TF-IDF scores                                                                                | M1       |
 | `cards/`       | What a card shows (`card.ts`: rarity, stars, price) and the queries that load cards                                                              | M2       |
-| `deck/`        | Dealing cards (`deck.ts`) and saving swipes (`swipes.ts`)                                                                                        | M2       |
+| `deck/`        | Dealing cards (`deck.ts`, which asks the recommender) and saving swipes (`swipes.ts`)                                                            | M2–M4    |
+| `recommender/` | Pure: taste vectors, scoring, dealing, reasons, the offline evaluation. `catalog.ts` and `signals.ts` read the database                          | M4       |
 | `details/`     | A card's back: specs, media, patch freshness, cached from Steam                                                                                  | M2       |
 | `session/`     | Sessions: random tokens, stored as hashes                                                                                                        | M2–M3    |
 | `account/`     | Sign-in (`sign-in.ts`), the guest merge (`merge.ts`), the Steam import (`import.ts`), privacy rules (`privacy.ts`)                               | M3       |
@@ -104,7 +105,8 @@ The files, in that order:
 
 | You want to change...                 | Look in                                                    |
 | ------------------------------------- | ---------------------------------------------------------- |
-| Which games get dealt                 | `src/lib/deck/deck.ts` (one SQL query)                     |
+| Which games get dealt                 | `src/lib/recommender/` (start at `deal.ts`)                |
+| Signal weights (wants, playtime...)   | `DEFAULT_WEIGHTS` in `src/lib/recommender/taste.ts`        |
 | How a card looks                      | `src/components/card/` and [design.md](design.md)          |
 | Swipe distances, springs              | The constants at the top of `StackCard.tsx`                |
 | A sound                               | `src/lib/sfx/sfx.ts`                                       |

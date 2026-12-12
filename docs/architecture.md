@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** updated at the end of each milestone to match what was actually built. **Built so far:** M0 (app, database connection, CI, deploys), M1 (the catalog pipeline and its tables), M2 (the deck, guest sessions, the binder, onboarding) and M3 (Sign in through Steam, the library and wishlist import). The recommender and Gamer Type are still the plan. Anything that differs from the plan gets a decision record.
+> **Status:** updated at the end of each milestone to match what was actually built. **Built so far:** M0 (app, database connection, CI, deploys), M1 (the catalog pipeline and its tables), M2 (the deck, guest sessions, the binder, onboarding), M3 (Sign in through Steam, the library and wishlist import) and M4 (the recommender). Gamer Type is still the plan. Anything that differs from the plan gets a decision record.
 
 ## The system in one picture
 
@@ -50,19 +50,19 @@ So when you swipe, nothing calls Steam at all. Cards come from our database, whi
 
 ## Components
 
-| Component         | Where it runs                                         | Job                                                            | Decision                                                                                                                                                                                 |
-| ----------------- | ----------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web app (UI)      | Browser                                               | Swipe deck, want-list binder, Gamer Type card                  | [0001](decisions/0001-platform-responsive-web.md), [0009](decisions/0009-visual-direction-collectible-card.md)                                                                           |
-| Next.js server    | Vercel functions                                      | Renders pages, serves the deck, records swipes, holds secrets  | [0002](decisions/0002-stack-nextjs-typescript.md)                                                                                                                                        |
-| Steam sign-in     | Next.js server                                        | OpenID 2.0 login, sessions, merging guest data into an account | [0004](decisions/0004-accounts-guest-first-steam-optional.md), [0025](decisions/0025-guest-merge-newest-swipe-wins.md)–[0028](decisions/0028-private-profiles-name-the-exact-setting.md) |
-| Recommender       | Next.js server (in memory)                            | Ranks games for one user from tag vectors                      | [0006](decisions/0006-recommender-tag-vectors.md)                                                                                                                                        |
-| Gamer Type engine | Next.js server                                        | Computes stats, picks an archetype, fills in the copy          | [0007](decisions/0007-gamer-type-handwritten-archetypes.md)                                                                                                                              |
-| Catalog ingestion | GitHub Actions (`pnpm ingest`, also runnable locally) | Builds and refreshes the game catalog                          | [0005](decisions/0005-catalog-prebuilt-ingestion.md), [0014](decisions/0014-catalog-from-steam-getitems.md)                                                                              |
-| Postgres          | Neon                                                  | The single source of truth for games, users, swipes            | [0008](decisions/0008-hosting-vercel-neon.md)                                                                                                                                            |
+| Component         | Where it runs                                         | Job                                                            | Decision                                                                                                                                                                                    |
+| ----------------- | ----------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web app (UI)      | Browser                                               | Swipe deck, want-list binder, Gamer Type card                  | [0001](decisions/0001-platform-responsive-web.md), [0009](decisions/0009-visual-direction-collectible-card.md)                                                                              |
+| Next.js server    | Vercel functions                                      | Renders pages, serves the deck, records swipes, holds secrets  | [0002](decisions/0002-stack-nextjs-typescript.md)                                                                                                                                           |
+| Steam sign-in     | Next.js server                                        | OpenID 2.0 login, sessions, merging guest data into an account | [0004](decisions/0004-accounts-guest-first-steam-optional.md), [0025](decisions/0025-guest-merge-newest-swipe-wins.md)–[0028](decisions/0028-private-profiles-name-the-exact-setting.md)    |
+| Recommender       | Next.js server (in memory)                            | Ranks games for one user from tag vectors                      | [0006](decisions/0006-recommender-tag-vectors.md), [0032](decisions/0032-m4-recommender-in-typescript-weighted-sampling.md), [0033](decisions/0033-popularity-prior-and-hidden-gem-slot.md) |
+| Gamer Type engine | Next.js server                                        | Computes stats, picks an archetype, fills in the copy          | [0007](decisions/0007-gamer-type-handwritten-archetypes.md)                                                                                                                                 |
+| Catalog ingestion | GitHub Actions (`pnpm ingest`, also runnable locally) | Builds and refreshes the game catalog                          | [0005](decisions/0005-catalog-prebuilt-ingestion.md), [0014](decisions/0014-catalog-from-steam-getitems.md)                                                                                 |
+| Postgres          | Neon                                                  | The single source of truth for games, users, swipes            | [0008](decisions/0008-hosting-vercel-neon.md)                                                                                                                                               |
 
 ## Key flows
 
-### Getting a deck and swiping (built in M2)
+### Getting a deck and swiping (built in M2, recommender in M4)
 
 ```mermaid
 sequenceDiagram
@@ -77,7 +77,9 @@ sequenceDiagram
     B->>S: saveStarterPicksAction([3 games])
     S->>D: create the guest + session, save the picks
   end
-  S->>D: dealCards: 7 from your 400 best matches + 3 wildcards
+  S->>S: catalog vectors, cached in memory (loaded from Postgres every 6 h)
+  S->>D: dealCards: your signals (library, wishlists, swipes, picks)
+  S->>S: taste vector, rank, deal 7 matches + 1 hidden gem + 2 wildcards
   S-->>B: 10 cards, streamed into the prerendered page
   B->>B: swipe: the card leaves at once
   B->>S: swipeAction({ appid, direction })
@@ -89,7 +91,7 @@ sequenceDiagram
 - **No API routes for the deck.** The browser calls Server Actions (`src/app/actions.ts`), which Next.js turns into POST requests. Each one validates its input with Zod first.
 - **Optimistic UI:** the deck moves on before the server answers, so swiping never waits on the network. Pages rendered on the server, like the binder, must wait for saves still in flight; the Binder link does ([0021](decisions/0021-binder-and-per-card-steam-handoff.md)).
 - **A failed save is logged, not retried.** The swipe stays on screen but isn't stored. Retrying failed saves belongs to Milestone 6's error states.
-- **Milestone 4** swaps the "best matches" step for the recommender: a taste vector built from your swipes, library and wishlist too, with a reason on each card.
+- **The recommender runs in the server's memory** ([0032](decisions/0032-m4-recommender-in-typescript-weighted-sampling.md)): the catalog's tag vectors are cached per server instance, your taste vector is rebuilt from your signals on every deal (one query), and every card carries the reason it was dealt. The math is in [build guide 04](build-guide/04-recommender.md).
 
 ### Signing in through Steam (built in M3)
 
@@ -147,7 +149,7 @@ flowchart TD
 
 ## Data model
 
-The catalog tables were built in M1, the user tables in M2, and the Steam import tables in M3. The users column marked M4 is still the plan.
+The catalog tables were built in M1, the user tables in M2, and the Steam import tables in M3. The recommender (M4) adds no tables: your taste vector is rebuilt from your signals on every deal, so it can never go stale.
 
 ```mermaid
 erDiagram
@@ -224,7 +226,6 @@ erDiagram
     text avatar_url "steamstatic.com only"
     timestamptz steam_imported_at "re-imported after a day"
     jsonb steam_import "what the last import could read"
-    jsonb taste_vector "M4"
   }
   sessions {
     text token_hash PK "SHA-256 of the cookie's token"
@@ -295,7 +296,7 @@ repo root
 │     ├─ account/            sign-in, guest merge, Steam import, privacy rules
 │     ├─ progression/ sfx/   XP and achievements; sounds
 │     ├─ onboarding/         starter picks and game search
-│     ├─ recommender/        vectors, scoring, wildcards, reasons (M4)
+│     ├─ recommender/        taste vectors, scoring, dealing, reasons, evaluation
 │     ├─ gamer-type/         features, archetype rules, copy (M5)
 │     └─ db/                 Drizzle schema and connection
 ├─ scripts/                  the catalog ingest command line
