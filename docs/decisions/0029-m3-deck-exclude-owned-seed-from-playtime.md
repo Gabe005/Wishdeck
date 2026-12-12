@@ -1,6 +1,6 @@
 # 0029. Milestone 3 deck: skip what you own, seed from what you play
 
-- **Status:** Accepted (interim: Milestone 4's recommender replaces the seeding)
+- **Status:** Accepted. The seeding is superseded by [0032](0032-m4-recommender-in-typescript-weighted-sampling.md) (the recommender); excluding owned games stays.
 - **Date:** 2026-12-03
 
 ## Context

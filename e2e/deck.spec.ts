@@ -35,6 +35,10 @@ async function pickStarters(page: Page) {
 test("pick 3 games, want the top card, find it in the binder", async ({ page }) => {
   await pickStarters(page);
   const wanted = await topCardName(page);
+  // The recommender prints why it dealt the card (ADR 0033).
+  await expect(page.locator("[data-top] article")).toContainText(
+    /Because you like|Hidden gem for fans of|Something different:/,
+  );
 
   await page.getByRole("button", { name: "Want", exact: true }).click();
   const binderLink = page.getByRole("link", { name: "Binder: 1 game" });

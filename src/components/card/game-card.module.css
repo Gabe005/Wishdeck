@@ -246,6 +246,32 @@
   box-shadow: inset 0 0 0 1px rgb(27 25 21 / 0.14);
 }
 
+.textBox[data-reason] {
+  grid-template-rows: auto 1fr auto;
+}
+
+/* Reminder text: why the deck dealt this card. One line, so the description keeps 3. */
+.reason {
+  overflow: hidden;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 3.25cqw;
+  font-style: italic;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-ink-soft);
+}
+.reason b {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--color-accent-deep);
+}
+
+.textBox[data-reason] .flavor {
+  -webkit-line-clamp: 3;
+}
+
 .flavor {
   display: -webkit-box;
   -webkit-box-orient: vertical;

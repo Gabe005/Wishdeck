@@ -7,6 +7,7 @@ import {
   formatPrice,
   priceLabel,
   RARITY_LABEL,
+  reasonParts,
   rarityFor,
   serialNumber,
   starsFor,
@@ -49,6 +50,7 @@ export function GameCard({
   const stars = starsFor(card.reviewPct);
   const price = priceLabel(card);
   const discounted = card.discountPct > 0 && card.originalPriceCents !== null;
+  const reason = reasonParts(card.reason);
 
   const art = [card.headerImage, ...screenshots.slice(0, 3)];
   const [artIndex, setArtIndex] = useState(0);
@@ -161,7 +163,13 @@ export function GameCard({
           )}
 
           {/* Like a trading card's rules box: a fixed region, so short text reads as intended. */}
-          <div className={styles.textBox}>
+          <div className={styles.textBox} data-reason={reason ? "" : undefined}>
+            {/* Why the deck dealt it (ADRs 0006, 0033), set like a card's reminder text. */}
+            {reason && (
+              <p className={styles.reason} data-kind={card.reason!.kind}>
+                {reason.lead} <b>{reason.tags}</b>
+              </p>
+            )}
             <p className={styles.flavor}>{card.shortDescription}</p>
             <div className={styles.review}>
               <span className={styles.reviewLabel}>{card.reviewLabel}</span>

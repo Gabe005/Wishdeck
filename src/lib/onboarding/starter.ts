@@ -5,8 +5,8 @@ import { cardsFor } from "@/lib/cards/queries";
 import { starterPicks, users } from "@/lib/db/schema";
 
 /**
- * First-visit onboarding (ADR 0023): pick 3 games you love. Their tags seed the deck (see
- * dealCards) until the recommender arrives in Milestone 4.
+ * First-visit onboarding (ADR 0023): pick 3 games you love. They join your taste vector
+ * (src/lib/recommender/taste.ts) as one of the signals the recommender deals from.
  */
 
 type Db = NodePgDatabase;

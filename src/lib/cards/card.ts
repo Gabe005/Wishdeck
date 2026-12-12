@@ -3,6 +3,8 @@
  * catalog values into card text. See docs/decisions/0009-visual-direction-collectible-card.md.
  */
 
+import type { Reason } from "@/lib/recommender/types";
+
 export interface CardData {
   appid: number;
   name: string;
@@ -21,7 +23,34 @@ export interface CardData {
   catalogSize: number;
   /** The game's most distinctive tags (highest TF-IDF score), at most 3. */
   topTags: string[];
+  /** Why the deck dealt it (ADR 0006): set on dealt cards only, not in the binder or search. */
+  reason?: Reason | null;
 }
+
+/**
+ * The reason line printed on a dealt card (ADR 0033), in two parts so the tags can be set
+ * in bold: "Because you like" + "Roguelike + Co-op", "Hidden gem for fans of" + "Roguelike",
+ * or "Something different:" + "Cozy".
+ */
+export function reasonParts(
+  reason: Reason | null | undefined,
+): { lead: string; tags: string } | null {
+  if (!reason || reason.tags.length === 0) return null;
+  const lead = REASON_LEAD[reason.kind];
+  const both = reason.tags.join(" + ");
+  // One printed line holds about 46 characters. Rather than cut a tag off mid-word, name
+  // only the stronger one: "Because you like Open World Survival Craft".
+  const tags = `${lead} ${both}`.length <= REASON_MAX_CHARS ? both : reason.tags[0]!;
+  return { lead, tags };
+}
+
+export const REASON_MAX_CHARS = 46;
+
+const REASON_LEAD: Record<Reason["kind"], string> = {
+  match: "Because you like",
+  gem: "Hidden gem for fans of",
+  wildcard: "Something different:",
+};
 
 export type Rarity = "holo" | "gold" | "silver" | "bronze" | "common";
 
