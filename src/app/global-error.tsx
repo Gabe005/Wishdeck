@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Playmat } from "@/components/site/Playmat";
 import { TableMessage, tableAction } from "@/components/states/TableMessage";
 import { fontVariables } from "./fonts";
 import "./globals.css";
@@ -20,6 +21,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
     <html lang="en" className={`h-full antialiased ${fontVariables}`}>
       <body className="flex min-h-full flex-col">
         <title>Misdeal · Wishdeck</title>
+        <Playmat />
         <main className={styles.page}>
           <TableMessage
             kicker="Something broke on our side"

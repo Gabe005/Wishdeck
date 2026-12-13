@@ -9,8 +9,8 @@
   font-size: 11px;
   line-height: 1.5;
   text-align: center;
-  color: rgb(233 228 218 / 0.62); /* 6.2:1 on the table: small text needs 4.5:1 */
-  background: var(--color-table);
+  color: rgb(233 228 218 / 0.62); /* 6.0:1 on the navy table: small text needs 4.5:1 */
+  position: relative; /* above the fixed playmat */
 }
 
 .footer p {

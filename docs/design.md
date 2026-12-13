@@ -1,6 +1,6 @@
 # Design system
 
-Wishdeck looks like a collectible card game played on a table: printed card stock, metallic rarity frames, a felt playmat, a vinyl binder. This page records the pieces that make that look, so new screens stay consistent. The decisions behind it are in ADRs [0009](decisions/0009-visual-direction-collectible-card.md) (cards, plus the **rules against slop** every screen is checked against), [0019](decisions/0019-rarity-by-obscurity-and-level-stars.md) (rarity and stars), [0020](decisions/0020-game-feel-playmat-physics-sound-progression.md) (playmat, physics, sound) and [0021](decisions/0021-binder-and-per-card-steam-handoff.md) (binder).
+Wishdeck looks like a collectible card game played on a table: printed card stock, metallic rarity frames, a navy tournament playmat, a vinyl binder. This page records the pieces that make that look, so new screens stay consistent. The decisions behind it are in ADRs [0009](decisions/0009-visual-direction-collectible-card.md) (cards, plus the **rules against slop** every screen is checked against), [0019](decisions/0019-rarity-by-obscurity-and-level-stars.md) (rarity and stars), [0020](decisions/0020-game-feel-playmat-physics-sound-progression.md) (playmat, physics, sound) [0021](decisions/0021-binder-and-per-card-steam-handoff.md) (binder) and [0037](decisions/0037-navy-tournament-playmat.md) (the navy mat).
 
 Every token lives in `src/app/globals.css`. The live specimen is at **`/design`**.
 
@@ -16,9 +16,9 @@ Print colors, not screen colors: off-white stock, near-black ink, one red accent
 | `--color-ink-soft`     | `#48443d` | Secondary text on cards                      | 8.3:1 on stock                                |
 | `--color-accent`       | `#c8422b` | Big type, fills: Want button, stamps, badges | 4.2:1 on stock: **large text and fills only** |
 | `--color-accent-deep`  | `#a3321d` | Small red text and small red pills           | 5.9:1 on stock                                |
-| `--color-table`        | `#131417` | The playmat                                  |                                               |
-| `--color-table-raised` | `#1c1d21` | Buttons and panels on the mat                |                                               |
-| `--color-chalk`        | `#e9e4da` | Text on the mat                              | 14.6:1 on table                               |
+| `--color-table`        | `#0f1a2e` | The playmat: navy felt                       |                                               |
+| `--color-table-raised` | `#18253d` | Buttons and panels on the mat                |                                               |
+| `--color-chalk`        | `#e9e4da` | Text on the mat                              | 13.7:1 on table                               |
 
 WCAG AA asks for 4.5:1 for normal text and 3:1 for large text (24px, or 19px bold). The browser tests enforce this ([0024](decisions/0024-browser-tests-playwright-axe.md)). The accent was too faint for small text, which is why `--color-accent-deep` exists.
 
@@ -65,13 +65,13 @@ The **mini card** (binder pockets, the starter picker) keeps the frame, art, nam
 
 ## Surfaces
 
-- **Playmat** (`src/app/page.module.css`): felt noise texture, a lamp light from above, a printed border inset 8px. Zones: draw pile, play zone, Binder slot.
+- **Playmat** (`src/components/site/Playmat.tsx`, [0037](decisions/0037-navy-tournament-playmat.md)): under every page, fixed to the viewport. Navy felt with fiber noise, dye patches, a lamp from above and a vignette. Printed in brass ink at 7–24%: a double border, ruler ticks, corner brackets and a seal in the middle. On screens 1100px and wider, two card backs, a die and two counters lie at the edges. The deck page adds its own zones: draw pile, play zone, Binder slot.
 - **Card back** (`src/components/deck/card-back.module.css`): the same frame, a stat sheet on the stock.
 - **Binder** (`src/components/binder/`): vinyl cover, three metal rings, a page of 9 clear sleeves with a glossy streak.
 - **Player card** (`src/components/gamer-type/`): always the Holo material, at 400px. Three stat tiles where a game card has art, the hand-written copy in the flavor box, and the modifier in the foil price strip. A provisional card carries a red PROVISIONAL stamp low on the card, never across the name. Under it, raised panels as on the import screen. The share image is a flat print of the same card ([0034](decisions/0034-m5-gamer-type-scored-rules-stored-results.md)).
 - **Messages on the table** (`src/components/states/`, Milestone 6): for every dead end (an error, a 404, a deck that ran out or lost the connection). A mono uppercase kicker, a big condensed title in stock ("Misdeal", "No answer"), at most two short sentences in chalk, one filled accent action and at most one outlined one. Written as what happened and what to do, never blaming the visitor.
 - **Notices** (Milestone 6): the achievement toast's shape for things that went wrong, on plain stock with an ink edge and an ink "!" instead of the gold edge and star, so bad news never looks like a reward.
-- **Footer** (`src/components/site/`): mono 11px chalk at 62% on the table (6.2:1), under every page, below the mat.
+- **Footer** (`src/components/site/`): mono 11px chalk at 62% on the table (6.0:1), under every page, below the mat.
 - **Import screen** (`src/components/account/`): chalk text straight on the mat, one stock-colored stat sheet like a card's back, and privacy fixes on a raised panel with numbered steps. No sheet of zeros when nothing could be read ([0028](decisions/0028-private-profiles-name-the-exact-setting.md)).
 
 ## Controls

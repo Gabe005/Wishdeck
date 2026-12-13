@@ -55,7 +55,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
         padding: "0 72px",
         fontFamily: "Sans",
         color: CHALK,
-        backgroundColor: "#141619",
+        backgroundColor: "#0f1a2e",
         backgroundImage:
           "radial-gradient(ellipse 80% 70% at 50% 0%, rgba(255,244,220,0.10), rgba(255,244,220,0) 70%)",
       }}
