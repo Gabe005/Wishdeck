@@ -356,13 +356,19 @@ export function Deck({ initialCards, initialWantCount, initialXp, account }: Dec
       <header className={styles.bar}>
         <span className={styles.wordmark}>Wishdeck</span>
         <div className={styles.hud}>
-          <div
-            className={styles.level}
-            aria-label={`Level ${level.level}, ${level.title}: ${level.into} of ${level.span} XP to the next level`}
-          >
+          {/* Your level opens your player card: the Gamer Type (Milestone 5). */}
+          {/* Named by its content, not aria-label, so the spoken name contains the visible
+              text (WCAG 2.5.3); the extra words are for screen readers only. */}
+          <Link href="/me" className={styles.level}>
             <span className={styles.levelBadge}>LV {level.level}</span>
             <span className={styles.levelText}>
-              <span className={styles.levelTitle}>{level.title}</span>
+              <span className={styles.levelTitle}>
+                <span className={styles.srOnly}> </span>
+                {level.title}
+                <span className={styles.srOnly}>
+                  , {level.into} of {level.span} XP to the next level: your player card
+                </span>
+              </span>
               <span className={styles.xpBar} aria-hidden>
                 <motion.span
                   initial={false}
@@ -385,7 +391,7 @@ export function Deck({ initialCards, initialWantCount, initialXp, account }: Dec
                 </motion.span>
               )}
             </AnimatePresence>
-          </div>
+          </Link>
           <button
             type="button"
             className={styles.mute}

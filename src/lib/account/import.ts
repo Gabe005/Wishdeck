@@ -7,6 +7,7 @@ import {
   type PrivacyIssue,
 } from "@/lib/account/privacy";
 import { ownedGames, steamWishlist, users, wishlistItems } from "@/lib/db/schema";
+import { computeGamerType } from "@/lib/gamer-type/store";
 import { fetchSteamSnapshot, type SteamSnapshot } from "@/lib/steam/player";
 
 /**
@@ -18,6 +19,7 @@ import { fetchSteamSnapshot, type SteamSnapshot } from "@/lib/steam/player";
  *   confirmed_on_steam_at, once.
  * - **A readable library replaces the starter picks** (ADR 0029): with enough played games
  *   in our catalog to seed the deck, the first-visit picker is skipped.
+ * - **The Gamer Type is worked out again** (ADR 0034) from the fresh library, and stored.
  * - Runs after sign-in on the import screen, on "Refresh from Steam", and by itself in the
  *   background when the last import is over a day old.
  */
@@ -64,7 +66,7 @@ export async function applySteamSnapshot(
     wishlistCount: wishlist?.length ?? null,
   });
 
-  return db.transaction(async (tx) => {
+  const report = await db.transaction(async (tx) => {
     // One import per person at a time: a second one waits here instead of colliding.
     await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
 
@@ -127,6 +129,12 @@ export async function applySteamSnapshot(
       .where(eq(users.id, userId));
     return report;
   });
+
+  // Outside the transaction: a Gamer Type that can't be worked out must not undo the import.
+  await computeGamerType(db, userId).catch((error: unknown) => {
+    console.warn(`Gamer Type failed: ${error instanceof Error ? error.message : error}`);
+  });
+  return report;
 }
 
 /** Fetch this person's Steam data and store it. Throws if Steam can't be read. */

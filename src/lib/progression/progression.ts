@@ -1,4 +1,5 @@
 import type { Rarity } from "@/lib/cards/card";
+import { MIN_SWIPES } from "@/lib/gamer-type/features";
 
 /**
  * Collector progression (ADR 0020): XP for swiping, levels with titles, and achievements.
@@ -96,6 +97,13 @@ export const ACHIEVEMENTS: Achievement[] = [
     title: "Wishful Thinker",
     description: "Want 10 games",
     unlocked: (s) => s.wants >= 10,
+  },
+  {
+    // Milestone 5: enough swipes for a provisional Gamer Type (ADR 0034).
+    id: "read-the-room",
+    title: "Read the Room",
+    description: `Swipe ${MIN_SWIPES} cards: your Gamer Type is ready. Tap your level to see it`,
+    unlocked: (s) => s.swipes >= MIN_SWIPES,
   },
   {
     id: "deck-diver",

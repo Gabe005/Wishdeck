@@ -22,6 +22,7 @@ import {
 import type { CardData } from "@/lib/cards/card";
 import { getDb } from "@/lib/db";
 import { dealCards } from "@/lib/deck/deck";
+import { shareGamerType, stopSharing } from "@/lib/gamer-type/store";
 import { recordSwipe, undoSwipe } from "@/lib/deck/swipes";
 import {
   applySwipeProgress,
@@ -167,6 +168,24 @@ export async function importFromSteamAction(): Promise<ImportResult> {
     return { ok: false, problem: "steam_unavailable" };
   }
   return { ok: true, account: (await getSteamAccount(db, userId))! };
+}
+
+// ── Gamer Type sharing (Milestone 5; ADR 0034) ────────────────────────────────────────
+
+/**
+ * Make (or reuse) the share link for this person's Gamer Type. Returns its code, or null
+ * when there's nothing shareable: guests and provisional types (from swipes) can't share.
+ */
+export async function shareTypeAction(): Promise<string | null> {
+  const userId = await currentUserId();
+  if (!userId || !(await getSteamAccount(getDb(), userId))) return null;
+  return shareGamerType(getDb(), userId);
+}
+
+/** Take the share link down. Anyone holding the old link now gets "not found". */
+export async function stopSharingAction(): Promise<void> {
+  const userId = await currentUserId();
+  if (userId) await stopSharing(getDb(), userId);
 }
 
 /** Sign out of this browser. Its next visit starts as a new guest. */

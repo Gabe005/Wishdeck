@@ -46,3 +46,4 @@ Why keep them: six months from now, or in an interview, the hard question is rar
 | [0032](0032-m4-recommender-in-typescript-weighted-sampling.md) | Milestone 4 recommender: score in TypeScript, test on wishlist and library, sample by score      | Accepted |
 | [0033](0033-popularity-prior-and-hidden-gem-slot.md)           | A popularity prior for accuracy, a hidden-gem slot for discovery, the reason printed on the card | Accepted |
 | [0034](0034-m5-gamer-type-scored-rules-stored-results.md)      | Milestone 5 Gamer Type: scored rules, results stored at import, private share links              | Accepted |
+| [0035](0035-player-card-page-and-provisional-on-view.md)       | The player card at /me, reached from your level; provisional types worked out on view            | Accepted |

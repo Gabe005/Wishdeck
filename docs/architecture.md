@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** updated at the end of each milestone to match what was actually built. **Built so far:** M0 (app, database connection, CI, deploys), M1 (the catalog pipeline and its tables), M2 (the deck, guest sessions, the binder, onboarding), M3 (Sign in through Steam, the library and wishlist import) and M4 (the recommender). Gamer Type is still the plan. Anything that differs from the plan gets a decision record.
+> **Status:** updated at the end of each milestone to match what was actually built. **Built so far:** M0 (app, database connection, CI, deploys), M1 (the catalog pipeline and its tables), M2 (the deck, guest sessions, the binder, onboarding), M3 (Sign in through Steam, the library and wishlist import), M4 (the recommender) and M5 (Gamer Type: the engine, stored results, the player card and share links). Polish and launch (M6) is still the plan. Anything that differs from the plan gets a decision record.
 
 ## The system in one picture
 
@@ -163,6 +163,7 @@ erDiagram
   users ||--o{ user_achievements : "earned"
   users ||--o{ owned_games : "owns"
   users ||--o{ steam_wishlist : "imported"
+  users ||--o| gamer_types : "is typed as"
   games ||--o{ swipes : "in"
   games ||--o{ wishlist_items : "in"
   games ||--o{ starter_picks : "in"
@@ -267,6 +268,14 @@ erDiagram
     timestamptz sent_to_steam_at
     timestamptz confirmed_on_steam_at
   }
+  gamer_types {
+    uuid user_id PK
+    text primary "archetype id"
+    text modifier "may be null"
+    boolean provisional "from swipes"
+    jsonb features "the stats the words are rebuilt from"
+    text share_code "random, null when not shared"
+  }
 ```
 
 Why the Steam wishlist and the Wishdeck want list are separate tables: one is _imported_ (Steam is the source of truth), the other is _ours_. Keeping them apart lets us show the "On Steam" mark by comparing the two after each import.
@@ -285,8 +294,9 @@ repo root
 │  │  ├─ design/             the live design specimen
 │  │  ├─ actions.ts          every Server Action
 │  │  ├─ api/                card details, health, auth/steam (sign-in)
-│  │  └─ me/                 your Gamer Type player card (M5)
-│  ├─ components/            card/, deck/, binder/, onboarding/, account/, steam/
+│  │  ├─ me/                 your Gamer Type player card (M5)
+│  │  └─ t/[code]/           a shared player card and its link preview (M5)
+│  ├─ components/            card/, deck/, binder/, onboarding/, account/, steam/, gamer-type/
 │  └─ lib/
 │     ├─ steam/              typed Steam clients, OpenID verifier; opening a game
 │     ├─ catalog/            the ingest pipeline
@@ -297,7 +307,7 @@ repo root
 │     ├─ progression/ sfx/   XP and achievements; sounds
 │     ├─ onboarding/         starter picks and game search
 │     ├─ recommender/        taste vectors, scoring, dealing, reasons, evaluation
-│     ├─ gamer-type/         features, archetype rules, copy (M5)
+│     ├─ gamer-type/         features, archetype rules, copy, storing and sharing (M5)
 │     └─ db/                 Drizzle schema and connection
 ├─ scripts/                  the catalog ingest command line
 ├─ e2e/                      browser tests: Playwright + axe (ADR 0024)

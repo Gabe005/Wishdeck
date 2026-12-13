@@ -18,7 +18,8 @@ const miniCard = (name: string) => new RegExp(`^${escapeRegExp(name)} \\d+ of 10
 async function topCardName(page: Page): Promise<string> {
   const top = page.locator("[data-top] article");
   await expect(top).toHaveCount(1);
-  return (await top.getAttribute("aria-label"))?.split(". ")[0] ?? "";
+  // The title, not the label cut at ". ": names like "Train No. 7" contain one.
+  return (await top.locator("h2").first().textContent())?.trim() ?? "";
 }
 
 async function pickStarters(page: Page) {

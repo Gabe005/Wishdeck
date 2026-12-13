@@ -23,20 +23,22 @@ docs/              You are here
 
 ## `src/app/`: the routes
 
-| File                                    | What it is                                                                                        |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `page.tsx`                              | `/`: the starter picks for a first visit, the deck after that                                     |
-| `binder/page.tsx`                       | `/binder`: your want list                                                                         |
-| `import/page.tsx`                       | `/import`: after signing in, the Steam import; also sign-in errors                                |
-| `design/page.tsx`                       | `/design`: the live design specimen, every card tier side by side                                 |
-| `actions.ts`                            | Every Server Action: swipe, undo, more cards, binder, onboarding, import, sign out                |
-| `api/auth/steam/route.ts`               | `GET`: start a Steam sign-in (state cookie, redirect to Steam)                                    |
-| `api/auth/steam/callback/route.ts`      | `GET`: finish it: verify, merge the guest, new session                                            |
-| `api/auth/steam/_state.ts`              | The one-time state cookie, and which origins may sign in                                          |
-| `api/games/[appid]/details/route.ts`    | `GET`: a card's back (specs, media, latest patch), CDN-cacheable                                  |
-| `api/health/route.ts`                   | `GET`: is the database reachable?                                                                 |
-| `_lib/session.ts`                       | Reads and writes the session cookie, and replaces it at sign-in. The `_` keeps it out of routing. |
-| `layout.tsx`, `fonts.ts`, `globals.css` | The HTML shell, typefaces and design tokens                                                       |
+| File                                       | What it is                                                                                            |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `page.tsx`                                 | `/`: the starter picks for a first visit, the deck after that                                         |
+| `binder/page.tsx`                          | `/binder`: your want list                                                                             |
+| `import/page.tsx`                          | `/import`: after signing in, the Steam import; also sign-in errors                                    |
+| `me/page.tsx`                              | `/me`: your Gamer Type player card, or how close you are to one                                       |
+| `t/[code]/page.tsx`, `opengraph-image.tsx` | `/t/<code>`: a shared player card, and the PNG its link preview shows                                 |
+| `design/page.tsx`                          | `/design`: the live design specimen, every card tier side by side                                     |
+| `actions.ts`                               | Every Server Action: swipe, undo, more cards, binder, onboarding, import, sharing your card, sign out |
+| `api/auth/steam/route.ts`                  | `GET`: start a Steam sign-in (state cookie, redirect to Steam)                                        |
+| `api/auth/steam/callback/route.ts`         | `GET`: finish it: verify, merge the guest, new session                                                |
+| `api/auth/steam/_state.ts`                 | The one-time state cookie, and which origins may sign in                                              |
+| `api/games/[appid]/details/route.ts`       | `GET`: a card's back (specs, media, latest patch), CDN-cacheable                                      |
+| `api/health/route.ts`                      | `GET`: is the database reachable?                                                                     |
+| `_lib/session.ts`                          | Reads and writes the session cookie, and replaces it at sign-in. The `_` keeps it out of routing.     |
+| `layout.tsx`, `fonts.ts`, `globals.css`    | The HTML shell, typefaces and design tokens                                                           |
 
 ## `src/components/`: what you see
 
@@ -47,6 +49,7 @@ docs/              You are here
 | `binder/`     | `Binder`: pages, sleeves, sorting, page turns                                                                              |
 | `onboarding/` | `StarterPicks`: the "pick 3 games you love" screen                                                                         |
 | `account/`    | `AccountHud` (Valve's button, or your avatar and its menu), `ImportScreen`, `privacy-help.ts` (the steps for each setting) |
+| `gamer-type/` | `PlayerCard` (the holo card, with pointer tilt), `ShareControls` (make, copy and take down a link)                         |
 | `steam/`      | `useOpenGame`: opens a game in the Steam app or on the website, and shows a notice if a tab was blocked                    |
 | (root)        | `MotionPreference`: the ✦ toggle's state                                                                                   |
 
@@ -63,6 +66,7 @@ docs/              You are here
 | `details/`     | A card's back: specs, media, patch freshness, cached from Steam                                                                                  | M2       |
 | `session/`     | Sessions: random tokens, stored as hashes                                                                                                        | M2–M3    |
 | `account/`     | Sign-in (`sign-in.ts`), the guest merge (`merge.ts`), the Steam import (`import.ts`), privacy rules (`privacy.ts`)                               | M3       |
+| `gamer-type/`  | Pure: features, scored archetypes and modifiers, typed copy. `store.ts` reads the database, stores results and shares them                       | M5       |
 | `progression/` | XP, levels and achievements: pure rules plus their storage                                                                                       | M2       |
 | `binder/`      | Loading the binder; sorting and paging it                                                                                                        | M2       |
 | `onboarding/`  | Starter choices, game search, saving picks                                                                                                       | M2       |
