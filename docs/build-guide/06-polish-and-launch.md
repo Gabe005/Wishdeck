@@ -106,7 +106,19 @@ They share one component, `TableMessage` (`src/components/states/`), drawn like 
 
 ## The footer
 
-`SiteFooter` sits under every page (`app/layout.tsx`): Wishdeck isn't affiliated with or endorsed by Valve, Steam's trademarks are Valve's, the game data and art come from Steam (linked), and a link to the source. Its text is 6.2:1 against the table, above the 4.5:1 small text needs. On the starter picks, whose tray is fixed to the bottom of the screen, it leaves room under the tray.
+`SiteFooter` sits under every page (`app/layout.tsx`): Wishdeck isn't affiliated with or endorsed by Valve, Steam's trademarks are Valve's, the game data and art come from Steam (linked), and a link to the source. Its text is 6.0:1 against the table, above the 4.5:1 small text needs. On the starter picks, whose tray is fixed to the bottom of the screen, it leaves room under the tray.
+
+## The playmat
+
+The first look at the polished app was "a bit bare": the mat was near-black with a texture too faint to see, and on a wide screen everything beside the content column was empty. [ADR 0037](../decisions/0037-navy-tournament-playmat.md) turned it into a navy tournament mat. `Playmat` (`src/components/site/`) is drawn once in the root layout, fixed to the viewport, so every page scrolls over the same table:
+
+- **Felt:** navy, with fine fiber noise, three broad dye patches so it isn't one flat color, the lamp from above and a dark vignette. All CSS gradients plus one small SVG noise tile.
+- **Printing:** a double border, ruler ticks, mirrored corner brackets and a seal in the middle, in a brass ink at 7–24%. Inline SVG, so the seal's lettering uses the app's own mono face.
+- **Props:** two card backs, a die and two counters at the edges, only from 1100px wide, where the sides are empty.
+
+Two things to know when changing it. It's `position: fixed` with `z-index: 0`, placed before the page in the DOM, so the page (positioned, later) paints above it; the footer needed `position: relative` to do the same, because unpositioned blocks paint _under_ positioned ones. And pages must stay transparent: a background on `.page` would hide the whole mat.
+
+Making the pages transparent had a side effect worth knowing: axe started failing the deck's zone labels ("Deck", "Play zone", "Binder") at 3.8:1. They were just as faint before, but axe can't measure text over a background _image_, so it had marked them "needs review" and moved on. Over a plain body color it could measure them. They're now chalk at 66% (6.6:1).
 
 ## Code walkthrough
 
@@ -116,6 +128,7 @@ They share one component, `TableMessage` (`src/components/states/`), drawn like 
 4. **`src/app/page.tsx`.** `starterChoices` (cached) and `warmCatalog`.
 5. **`src/components/deck/Deck.tsx`.** `Supply` (`ok`, `failed`, `exhausted`), `unswipe`, and `pushToast` with its two kinds.
 6. **`src/app/error.tsx`**, **`global-error.tsx`**, **`not-found.tsx`**, **`src/components/states/TableMessage.tsx`**, **`src/components/site/SiteFooter.tsx`.**
+7. **`src/components/site/Playmat.tsx`** and **`playmat.module.css`.** The felt layers, the mirrored corners, the seal's `textPath`, the props.
 
 ## Verify it works
 
@@ -147,4 +160,5 @@ By hand: open `/no-such-page`; and with the dev server stopped mid-deck, swipe u
 - "The test reports the server's share separately, because from my PC every database round trip is 235 ms and on Vercel it's a few. Without that split, I'd have 'optimized' away a cost real users never pay."
 - "I checked the indexes with `EXPLAIN ANALYZE` and added none. The slowest per-request query is 3 ms over 8,000 rows. Saying 'measured, nothing to fix' is a result too."
 - "A failed swipe puts the card back on top. An optimistic UI has to undo itself honestly when the server says no; otherwise the binder silently disagrees with what the user saw."
+- "When the background looked bare, I wrote down four directions with their trade-offs first. A wall of game art was the obvious 'gamer' look, but my own design rules had already rejected it for contrast; a printed play mat got the same feeling from the card language the app already had, for 2 KB and no downloads."
 - "Ready means interactive, not painted. The speed test caught taps being lost before hydration, so it waits for React, not just for pixels."

@@ -26,7 +26,7 @@ These docs have two readers. One is **you**, building and maintaining the app. T
 | Roadmap                      | Written                                                                 |
 | Architecture                 | M0–M5 parts built and current; M6 (polish and launch) is still the plan |
 | Steam data sources           | Catalog and store-page endpoints verified; player endpoints in M3       |
-| Decision records 0001–0036   | Written                                                                 |
+| Decision records 0001–0037   | Written                                                                 |
 | Build guide chapters         | 00 to 06; 06 grows with the second M6 pull request                      |
 | Design system (`design.md`)  | Written in Milestone 2                                                  |
 | Code tour                    | Started: covers M0–M2; finished in Milestone 6                          |

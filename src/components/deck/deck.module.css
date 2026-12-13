@@ -205,7 +205,7 @@
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgb(233 228 218 / 0.45);
+  color: rgb(233 228 218 / 0.66); /* 6.6:1 on the navy table: small text needs 4.5:1 */
 }
 
 /* Three card backs, slightly fanned: the deck pile. */
@@ -251,7 +251,7 @@
   text-align: center;
   text-transform: uppercase;
   white-space: nowrap;
-  color: rgb(233 228 218 / 0.3);
+  color: rgb(233 228 218 / 0.66);
 }
 
 /* The collection slot: a dashed outline holding the last card you wanted. */

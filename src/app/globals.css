@@ -14,8 +14,9 @@
   /* The accent for small text and small pills: 5.9:1 on card stock (WCAG AA needs 4.5:1;
      the accent itself is 4.2:1, fine for big type and fills only). */
   --color-accent-deep: #a3321d;
-  --color-table: #131417;
-  --color-table-raised: #1c1d21;
+  /* Navy felt (ADR 0037). */
+  --color-table: #0f1a2e;
+  --color-table-raised: #18253d;
   --color-chalk: #e9e4da;
 
   /* The "Poster" pairing (app/fonts.ts), with fallbacks while the web fonts load. */
