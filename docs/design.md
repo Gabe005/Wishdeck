@@ -69,6 +69,9 @@ The **mini card** (binder pockets, the starter picker) keeps the frame, art, nam
 - **Card back** (`src/components/deck/card-back.module.css`): the same frame, a stat sheet on the stock.
 - **Binder** (`src/components/binder/`): vinyl cover, three metal rings, a page of 9 clear sleeves with a glossy streak.
 - **Player card** (`src/components/gamer-type/`): always the Holo material, at 400px. Three stat tiles where a game card has art, the hand-written copy in the flavor box, and the modifier in the foil price strip. A provisional card carries a red PROVISIONAL stamp low on the card, never across the name. Under it, raised panels as on the import screen. The share image is a flat print of the same card ([0034](decisions/0034-m5-gamer-type-scored-rules-stored-results.md)).
+- **Messages on the table** (`src/components/states/`, Milestone 6): for every dead end (an error, a 404, a deck that ran out or lost the connection). A mono uppercase kicker, a big condensed title in stock ("Misdeal", "No answer"), at most two short sentences in chalk, one filled accent action and at most one outlined one. Written as what happened and what to do, never blaming the visitor.
+- **Notices** (Milestone 6): the achievement toast's shape for things that went wrong, on plain stock with an ink edge and an ink "!" instead of the gold edge and star, so bad news never looks like a reward.
+- **Footer** (`src/components/site/`): mono 11px chalk at 62% on the table (6.2:1), under every page, below the mat.
 - **Import screen** (`src/components/account/`): chalk text straight on the mat, one stock-colored stat sheet like a card's back, and privacy fixes on a raised panel with numbered steps. No sheet of zeros when nothing could be read ([0028](decisions/0028-private-profiles-name-the-exact-setting.md)).
 
 ## Controls

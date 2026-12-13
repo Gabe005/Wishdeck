@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import { after, connection } from "next/server";
 import { Suspense } from "react";
 import { currentUserId } from "@/app/_lib/session";
@@ -13,6 +14,7 @@ import { getDb } from "@/lib/db";
 import { getServerEnv } from "@/lib/env";
 import { dealCards } from "@/lib/deck/deck";
 import { countWantList } from "@/lib/deck/swipes";
+import { getCatalog } from "@/lib/recommender/catalog";
 import { getStarterChoices, getStarterPicks, needsOnboarding } from "@/lib/onboarding/starter";
 import { getXp } from "@/lib/progression/store";
 import styles from "./page.module.css";
@@ -37,8 +39,9 @@ async function DealtDeck() {
   const userId = await currentUserId();
   const db = getDb();
   if (await needsOnboarding(db, userId)) {
+    warmCatalog();
     const [choices, picks, account] = await Promise.all([
-      getStarterChoices(),
+      starterChoices(),
       userId ? getStarterPicks(userId) : Promise.resolve([]),
       getSteamAccount(db, userId),
     ]);
@@ -53,6 +56,30 @@ async function DealtDeck() {
   if (userId && account) refreshWhenStale(userId, account.importedAt);
   return (
     <Deck initialCards={cards} initialWantCount={wantCount} initialXp={xp} account={account} />
+  );
+}
+
+/**
+ * The starter grid is the same for everyone, so it's cached for an hour (the catalog
+ * changes nightly): a stranger's first page then needs no database query at all.
+ */
+async function starterChoices() {
+  "use cache";
+  cacheLife("hours");
+  return getStarterChoices();
+}
+
+/**
+ * Load the recommender's catalog (ADR 0032) while the visitor picks their games, so
+ * "Deal my deck" finds it in memory. On a fresh server it took seconds (Milestone 6).
+ */
+function warmCatalog() {
+  after(() =>
+    getCatalog().then(
+      () => undefined,
+      (error: unknown) =>
+        console.warn(`Catalog warm-up failed: ${error instanceof Error ? error.message : error}`),
+    ),
   );
 }
 

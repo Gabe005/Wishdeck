@@ -68,5 +68,7 @@ test.describe("with reduced motion", () => {
 
     await page.keyboard.press("ArrowRight"); // want
     await expect(page.getByRole("link", { name: "Binder: 1 game" })).toBeVisible();
+    // Let the swipe finish saving: deleting the guest under it fails the insert.
+    await page.waitForLoadState("networkidle");
   });
 });

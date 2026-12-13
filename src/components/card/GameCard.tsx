@@ -19,7 +19,7 @@ import styles from "./game-card.module.css";
 interface GameCardProps {
   card: CardData;
   /** Load the art eagerly (the first cards on screen). */
-  priority?: boolean;
+  eager?: boolean;
   /** Tilt toward the mouse. Off in the swipe deck, where dragging moves the card instead. */
   tilt?: boolean;
   /** Screenshots to cycle through in the art window after the banner (ADR 0017). */
@@ -39,7 +39,7 @@ const FIRST_CHANGE_MS = 2200;
  */
 export function GameCard({
   card,
-  priority = false,
+  eager = false,
   tilt = true,
   screenshots = [],
   cycle = false,
@@ -136,7 +136,8 @@ export function GameCard({
                 // Served straight from Steam's CDN: already small JPEGs, and it spares
                 // Vercel's image-optimization quota (ADR 0015).
                 unoptimized
-                priority={priority && i === 0}
+                loading={eager && i === 0 ? "eager" : "lazy"}
+                fetchPriority={eager && i === 0 ? "high" : undefined}
                 className={styles.artLayer}
                 data-active={i === artIndex ? "" : undefined}
               />

@@ -234,7 +234,7 @@ export function StackCard({
           <GameCard
             card={card}
             tilt={false}
-            priority={depth < 2}
+            eager={depth < 2}
             screenshots={screenshots}
             cycle={isTop && !flipped}
           />

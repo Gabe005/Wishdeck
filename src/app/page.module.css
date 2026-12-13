@@ -35,3 +35,10 @@
   font-size: 13px;
   color: rgb(233 228 218 / 0.6);
 }
+
+/* The error code on the "Misdeal" page (app/error.tsx), to match against server logs. */
+.digest {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgb(233 228 218 / 0.5);
+}

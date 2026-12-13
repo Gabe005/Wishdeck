@@ -33,6 +33,11 @@
   object-fit: cover;
 }
 
+/* Art not asked for yet: the frame it will fill, in the card's own stock colour. */
+.miniArt[data-waiting] {
+  background: var(--color-stock-shade);
+}
+
 .miniName {
   display: -webkit-box;
   padding: 0 6cqi;

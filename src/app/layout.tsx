@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { MotionPreference } from "@/components/MotionPreference";
+import { SiteFooter } from "@/components/site/SiteFooter";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
@@ -17,6 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`h-full antialiased ${fontVariables}`}>
       <body className="flex min-h-full flex-col">
         <MotionPreference>{children}</MotionPreference>
+        <SiteFooter />
       </body>
     </html>
   );
