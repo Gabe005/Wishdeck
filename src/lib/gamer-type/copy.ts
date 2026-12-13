@@ -163,6 +163,40 @@ export const MODIFIER_COPY: Record<ModifierId, ModifierCopy> = {
   },
 };
 
+export interface Stat {
+  value: string;
+  label: string;
+}
+
+/** The three numbers printed on the card: from playtime for a library, swipes for a guest. */
+export function cardStats(f: Features): Stat[] {
+  const top = f.topTags[0];
+  const topStat: Stat[] = top ? [{ value: pct(top.share), label: `in ${top.name}` }] : [];
+  if (f.source === "library") {
+    return [
+      { value: Math.round(f.totalHours ?? 0).toLocaleString("en-US"), label: "hours played" },
+      { value: (f.librarySize ?? 0).toLocaleString("en-US"), label: "games owned" },
+      ...topStat,
+    ];
+  }
+  return [
+    { value: f.swipes.count.toLocaleString("en-US"), label: "cards swiped" },
+    { value: pct(f.swipes.rightRate), label: "swiped right" },
+    ...topStat,
+  ];
+}
+
+/**
+ * "How this was worked out": the closest types and how strongly each matched, from 0 to
+ * 100. The Tourist has no score of its own (it's the fallback), so it never appears here.
+ */
+export function closestTypes(type: GamerType, count = 3) {
+  return type.ranked
+    .filter((r) => r.score > 0)
+    .slice(0, count)
+    .map((r) => ({ name: ARCHETYPE_COPY[r.id].name, match: Math.round(r.score * 100) }));
+}
+
 /** The words for a picked type, ready for the card. */
 export function describe(type: GamerType) {
   const a = ARCHETYPE_COPY[type.primary];
@@ -173,5 +207,23 @@ export function describe(type: GamerType) {
     body: a.body(type.features),
     modifier: m ? { name: m.name, line: m.line(type.features) } : null,
     provisional: type.provisional,
+    stats: cardStats(type.features),
+    topTags: type.features.topTags.map((t) => t.name),
   };
 }
+
+/** "Ada's", "Charles'": whose card it is, from their Steam name. */
+export function possessive(name: string | null): string {
+  const n = name?.trim();
+  if (!n) return "A player's";
+  return /s$/i.test(n) ? `${n}'` : `${n}'s`;
+}
+
+/** A type's number in the set, printed in the card's foot: "Type 07 / 15". */
+export function serialOf(id: ArchetypeId) {
+  const ids = Object.keys(ARCHETYPE_COPY);
+  return { index: ids.indexOf(id) + 1, of: ids.length };
+}
+
+/** Everything the player card shows: plain data, so it can cross from server to browser. */
+export type Described = ReturnType<typeof describe>;

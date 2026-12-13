@@ -1,0 +1,299 @@
+/*
+ * The Gamer Type pages (/me and /t/<code>): the player card on the playmat, with chalk
+ * text and raised panels under it, as on the import screen (docs/design.md).
+ */
+
+.screen {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+  width: min(560px, 100%);
+  color: var(--color-chalk);
+}
+
+.screen > :not(article) {
+  justify-self: stretch;
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 99px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--color-chalk);
+  box-shadow: inset 0 0 0 1px rgb(233 228 218 / 0.35);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-stock);
+}
+
+.title {
+  margin: 4vh 0 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(36px, 9vw, 52px);
+  line-height: 0.92;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--color-stock);
+}
+
+.lede {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.note {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--color-accent);
+  font-size: 14px;
+  line-height: 1.45;
+  background: rgb(0 0 0 / 0.25);
+}
+
+.panel {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid rgb(233 228 218 / 0.18);
+  border-radius: 14px;
+  background: var(--color-table-raised);
+}
+
+.panelTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-stock);
+}
+
+.panelText {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.panel a,
+.note a {
+  color: var(--color-stock);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.summary {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* Grid gap doesn't reach inside <details> in every browser, so its body gets its own. */
+.detailsBody {
+  display: grid;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+/* The closest types, each with a meter. */
+.matches {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.matches li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 40%) 3ch;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+}
+
+.matches meter {
+  width: 100%;
+  height: 10px;
+  border: 0;
+  border-radius: 99px;
+  background: rgb(233 228 218 / 0.14);
+  appearance: none;
+}
+
+.matches meter::-webkit-meter-bar {
+  border: 0;
+  border-radius: 99px;
+  background: rgb(233 228 218 / 0.14);
+}
+
+.matches meter::-webkit-meter-optimum-value {
+  border-radius: 99px;
+  background: var(--color-stock);
+}
+
+.matches meter::-moz-meter-bar {
+  border-radius: 99px;
+  background: var(--color-stock);
+}
+
+.matches li:first-child meter::-webkit-meter-optimum-value {
+  background: var(--color-accent);
+}
+
+.matches li:first-child meter::-moz-meter-bar {
+  background: var(--color-accent);
+}
+
+.matchValue {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-align: right;
+}
+
+.progress {
+  height: 14px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgb(233 228 218 / 0.14);
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+}
+
+.progressLabel {
+  margin: -12px 0 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.linkLabel {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.link {
+  width: 100%;
+  height: 44px;
+  margin-top: -6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--color-ink);
+  background: var(--color-stock);
+}
+
+.status {
+  min-height: 1.5em;
+  margin: 0;
+  font-size: 14px;
+  color: rgb(233 228 218 / 0.85);
+}
+
+.status:empty {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The deck's tactile button, as on the import screen. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 0 18px;
+  border: 1px solid rgb(233 228 218 / 0.22);
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--color-chalk);
+  background: var(--color-table-raised);
+  box-shadow:
+    0 4px 0 #0b0c0e,
+    0 8px 16px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+
+.button:active {
+  box-shadow: 0 1px 0 #0b0c0e;
+  translate: 0 3px;
+}
+
+.button[data-kind="primary"] {
+  border-color: transparent;
+  color: var(--color-stock);
+  background: var(--color-accent);
+  box-shadow:
+    0 4px 0 #7d2414,
+    0 8px 18px rgb(200 66 43 / 0.3);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.signIn {
+  display: inline-block;
+  line-height: 0;
+  border-radius: 4px;
+}
+
+.back:focus-visible,
+.button:focus-visible,
+.signIn:focus-visible,
+.summary:focus-visible,
+.link:focus-visible,
+.panel a:focus-visible,
+.note a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}

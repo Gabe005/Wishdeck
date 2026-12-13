@@ -114,6 +114,8 @@ These need your accounts, so they're yours to do. Put secrets into files yoursel
 **Done when:** each sample profile lands on its expected type in tests, and your own result makes you laugh at least once.
 **Docs:** `build-guide/05-gamer-type.md`.
 
+**Status (2026-12-13): built, awaiting review.** Two pull requests: the engine (14 scored archetypes, The Tourist, 6 modifiers, typed copy; [ADR 0034](decisions/0034-m5-gamer-type-scored-rules-stored-results.md)), then the card. The type is stored at each Steam import; the holo player card lives at `/me`, reached by tapping your level; guests get a provisional card after 30 swipes, worked out each time they open it ([0035](decisions/0035-player-card-page-and-provisional-on-view.md)). Share links are random, `noindex` and can be taken down, with a link preview drawn from your stats. Every sample profile lands on its type; 230 unit tests pass, and the browser tests cover the empty, provisional, shared and taken-down states. On a real account: The Squad Leader, Hard to Please, with The Frame-Data Fiend three points behind ([build guide 05](build-guide/05-gamer-type.md#a-worked-example-with-real-numbers)). Left for you: the laugh test on your own card.
+
 ## M6: Polish + launch
 
 **Goal:** a stranger can go from the link to swiping in under 10 seconds, and the repo tells the whole story.

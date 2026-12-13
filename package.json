@@ -19,7 +19,8 @@
     "catalog:stats": "tsx scripts/catalog-stats.ts",
     "e2e": "playwright test",
     "eval:recommender": "tsx scripts/evaluate-recommender.ts",
-    "deck:sample": "tsx scripts/sample-deck.ts"
+    "deck:sample": "tsx scripts/sample-deck.ts",
+    "type:sample": "tsx scripts/sample-type.ts"
   },
   "dependencies": {
     "@vercel/functions": "^3.12.0",

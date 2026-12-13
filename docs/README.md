@@ -15,19 +15,21 @@ These docs have two readers. One is **you**, building and maintaining the app. T
    - [01. The Steam catalog](build-guide/01-steam-catalog.md)
    - [02. The swipe deck](build-guide/02-swipe-deck.md)
    - [03. Sign in through Steam](build-guide/03-steam-sign-in.md)
+   - [04. The recommender](build-guide/04-recommender.md)
+   - [05. Gamer Type](build-guide/05-gamer-type.md)
 
 ## What exists now, and what comes later
 
-| Doc                          | Status                                                             |
-| ---------------------------- | ------------------------------------------------------------------ |
-| Roadmap                      | Written                                                            |
-| Architecture                 | M0–M2 parts built and current; the rest is still the plan          |
-| Steam data sources           | Catalog and store-page endpoints verified; player endpoints in M3  |
-| Decision records 0001–0024   | Written                                                            |
-| Build guide chapters         | 00 (setup), 01 (Steam catalog), 02 (swipe deck); one per milestone |
-| Design system (`design.md`)  | Written in Milestone 2                                             |
-| Code tour                    | Started: covers M0–M2; finished in Milestone 6                     |
-| Glossary and lessons learned | Grow over time; finished in Milestone 6                            |
+| Doc                          | Status                                                                  |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| Roadmap                      | Written                                                                 |
+| Architecture                 | M0–M5 parts built and current; M6 (polish and launch) is still the plan |
+| Steam data sources           | Catalog and store-page endpoints verified; player endpoints in M3       |
+| Decision records 0001–0035   | Written                                                                 |
+| Build guide chapters         | 00 to 05, one per milestone so far                                      |
+| Design system (`design.md`)  | Written in Milestone 2                                                  |
+| Code tour                    | Started: covers M0–M2; finished in Milestone 6                          |
+| Glossary and lessons learned | Grow over time; finished in Milestone 6                                 |
 
 ## Conventions
 

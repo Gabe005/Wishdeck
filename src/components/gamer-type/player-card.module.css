@@ -1,0 +1,290 @@
+/*
+ * The Gamer Type player card (ADRs 0007, 0034). Same print language as the game cards:
+ * stock face, ink type, a metallic frame. It's always Holo: the rarest material for the one
+ * card that is only yours. Sizes use cqw (1% of the card's width) so it scales as one piece.
+ */
+
+.card {
+  --w: min(400px, 92vw);
+  --px: 0.5;
+  --py: 0.5;
+
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: var(--w);
+  /* At least a trading card's 5:7 (63 x 88 mm); a long body grows the card, never spills. */
+  min-height: calc(var(--w) * 1.4);
+  border-radius: calc(var(--w) * 0.045);
+  container-type: inline-size;
+  isolation: isolate;
+  transform: perspective(1200px) rotateX(calc((var(--py) - 0.5) * -10deg))
+    rotateY(calc((var(--px) - 0.5) * 12deg));
+  transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow:
+    0 2px 3px rgb(0 0 0 / 0.35),
+    0 26px 50px -14px rgb(0 0 0 / 0.75);
+}
+
+.card[data-tilting] {
+  transition: transform 90ms linear;
+}
+
+.frame {
+  display: flex;
+  flex: 1;
+  padding: 3.4cqw;
+  border-radius: inherit;
+  background: var(--frame);
+  background-size: 260% 260%;
+  background-position: calc(var(--px) * 100%) calc(var(--py) * 100%);
+  animation: holo-drift 9s ease-in-out infinite alternate;
+}
+
+.card[data-tilting] .frame,
+.card[data-tilting] .strip {
+  animation: none;
+}
+
+@keyframes holo-drift {
+  from {
+    background-position: 0% 30%;
+  }
+  to {
+    background-position: 100% 70%;
+  }
+}
+
+.face {
+  display: grid;
+  grid-template-rows: auto auto auto auto auto 1fr auto auto;
+  gap: 2.6cqw;
+  flex: 1;
+  padding: 4.4cqw 4.6cqw 3cqw;
+  border-radius: 2.2cqw;
+  color: var(--color-ink);
+  background-color: var(--color-stock);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.09 0 0 0 0 0.07 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 0 1px rgb(27 25 21 / 0.2);
+}
+
+.kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 3.1cqw;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent-deep);
+}
+
+.title {
+  margin: -1cqw 0 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-variation-settings: var(--display-axes);
+  font-size: 11.5cqw;
+  line-height: 0.9;
+  letter-spacing: var(--display-tracking);
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.tagline {
+  margin: 0;
+  font-size: 4.1cqw;
+  font-style: italic;
+  line-height: 1.3;
+  color: var(--color-ink-soft);
+}
+
+/* Three stats, like the stat block of a creature card. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.6cqw;
+  margin: 0.6cqw 0 0;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column-reverse; /* the number reads first; the label stays its <dt> */
+  justify-content: flex-end;
+  gap: 1cqw;
+  min-width: 0;
+  padding: 2.4cqw 2.4cqw 2cqw;
+  border-radius: 1.6cqw;
+  background: var(--color-stock-shade);
+  box-shadow: inset 0 0 0 1px rgb(27 25 21 / 0.14);
+}
+
+.statValue {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 8.4cqw;
+  line-height: 0.95;
+}
+
+.statLabel {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 2.7cqw;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.4cqw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tags li {
+  padding: 0.9cqw 2.2cqw 0.7cqw;
+  border-radius: 99px;
+  font-family: var(--font-mono);
+  font-size: 2.9cqw;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: inset 0 0 0 1px rgb(27 25 21 / 0.45);
+}
+
+/* The flavor box: the hand-written copy with your numbers in it. */
+.flavor {
+  display: grid;
+  align-content: start;
+  gap: 2cqw;
+  padding: 3cqw 3.4cqw;
+  border-radius: 1.4cqw;
+  font-size: 4cqw;
+  line-height: 1.42;
+  background: rgb(255 255 255 / 0.45);
+  box-shadow: inset 0 0 0 1px rgb(27 25 21 / 0.18);
+}
+
+.flavor p {
+  margin: 0;
+}
+
+.modifierLine {
+  padding-top: 2cqw;
+  border-top: 1px dashed rgb(27 25 21 / 0.3);
+}
+
+/* The modifier sits where a game card's price strip is, in the same foil. */
+.strip {
+  margin: 0;
+  padding: 1.8cqw 3cqw 1.4cqw;
+  border-radius: 1.2cqw;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 5.4cqw;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: var(--strip);
+  background-size: 260% 260%;
+  background-position: calc(var(--px) * 100%) calc(var(--py) * 100%);
+  animation: holo-drift 9s ease-in-out infinite alternate;
+  box-shadow: inset 0 0 0 1px rgb(27 25 21 / 0.25);
+}
+
+.stripLabel {
+  margin-right: 1.6cqw;
+  font-family: var(--font-mono);
+  font-size: 2.8cqw;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  vertical-align: 0.5cqw;
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--font-mono);
+  font-size: 2.8cqw;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 4cqw;
+  letter-spacing: 0.04em;
+  color: var(--color-ink);
+}
+
+/* A rubber stamp across the card, like the deck's WANT and PASS. */
+.stamp {
+  position: absolute;
+  z-index: 4;
+  /* Low on the card, over the flavor box's corner: never across the type's name. */
+  bottom: 19%;
+  right: 6%;
+  margin: 0;
+  padding: 1.6cqw 3.4cqw 0.8cqw;
+  border: 1.2cqw solid currentColor;
+  border-radius: 2.4cqw;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 6.6cqw;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-accent-deep);
+  background: rgb(243 237 226 / 0.9);
+  rotate: -7deg;
+  box-shadow: 0 1cqw 3cqw rgb(0 0 0 / 0.25);
+  pointer-events: none;
+}
+
+.glare {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at calc(var(--px) * 100%) calc(var(--py) * 100%),
+    rgb(255 255 255 / 0.32),
+    rgb(255 255 255 / 0) 55%
+  );
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+}
+
+.card[data-tilting] .glare {
+  opacity: 1;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Reduced animation (MotionPreference sets this on <html>): no drift. Tilting follows your
+   own pointer, so it stays, but without the eased catch-up. */
+:global(html[data-motion="reduced"]) .card {
+  transition: none;
+}
+
+:global(html[data-motion="reduced"]) .frame,
+:global(html[data-motion="reduced"]) .strip {
+  animation: none;
+}

@@ -68,6 +68,7 @@ The **mini card** (binder pockets, the starter picker) keeps the frame, art, nam
 - **Playmat** (`src/app/page.module.css`): felt noise texture, a lamp light from above, a printed border inset 8px. Zones: draw pile, play zone, Binder slot.
 - **Card back** (`src/components/deck/card-back.module.css`): the same frame, a stat sheet on the stock.
 - **Binder** (`src/components/binder/`): vinyl cover, three metal rings, a page of 9 clear sleeves with a glossy streak.
+- **Player card** (`src/components/gamer-type/`): always the Holo material, at 400px. Three stat tiles where a game card has art, the hand-written copy in the flavor box, and the modifier in the foil price strip. A provisional card carries a red PROVISIONAL stamp low on the card, never across the name. Under it, raised panels as on the import screen. The share image is a flat print of the same card ([0034](decisions/0034-m5-gamer-type-scored-rules-stored-results.md)).
 - **Import screen** (`src/components/account/`): chalk text straight on the mat, one stock-colored stat sheet like a card's back, and privacy fixes on a raised panel with numbered steps. No sheet of zeros when nothing could be read ([0028](decisions/0028-private-profiles-name-the-exact-setting.md)).
 
 ## Controls

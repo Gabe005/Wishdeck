@@ -56,6 +56,11 @@ describe("achievements", () => {
     ]);
   });
 
+  it("announce the Gamer Type at 30 swipes, not 29", () => {
+    expect(ids({ ...none, swipes: 29 })).toEqual([]);
+    expect(ids({ ...none, swipes: 30 })).toEqual(["read-the-room"]);
+  });
+
   it("never unlock twice", () => {
     expect(ids({ ...none, swipes: 12, wants: 10 }, ["first-pick", "wishful-thinker"])).toEqual([]);
   });
@@ -72,6 +77,7 @@ describe("achievements", () => {
     };
     expect(ids(busy)).toEqual([
       "first-pick",
+      "read-the-room",
       "deck-diver",
       "shuffle-master",
       "tough-crowd",

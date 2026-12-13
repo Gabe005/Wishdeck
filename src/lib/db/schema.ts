@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import type { ImportReport } from "@/lib/account/privacy";
 import type { Media } from "@/lib/details/media";
 import type { Requirements } from "@/lib/details/requirements";
+import type { Features, Scored } from "@/lib/gamer-type/types";
 import {
   boolean,
   doublePrecision,
@@ -268,3 +269,27 @@ export const userAchievements = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.achievementId] })],
 );
+
+// ── Gamer Type (Milestone 5; ADRs 0007, 0034) ───────────────────────────────────────────
+
+/**
+ * Each person's Gamer Type, worked out at import (and on the player card page for guests)
+ * and stored with the stats it came from. The words are not stored: they are rebuilt from
+ * `features` by src/lib/gamer-type/copy.ts, so fixing a typo fixes every card.
+ */
+export const gamerTypes = pgTable("gamer_types", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  // An ArchetypeId and ModifierId from src/lib/gamer-type/archetypes.ts.
+  primary: text("primary").notNull(),
+  modifier: text("modifier"),
+  // From swipes rather than playtime: a guest's type, never shareable (ADR 0034).
+  provisional: boolean("provisional").notNull(),
+  features: jsonb("features").$type<Features>().notNull(),
+  ranked: jsonb("ranked").$type<Scored<string>[]>().notNull(),
+  computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),
+  // The /t/<code> share link: random, made only when Share is pressed, null when not shared.
+  shareCode: text("share_code").unique(),
+  sharedAt: timestamp("shared_at", { withTimezone: true }),
+});
