@@ -15,6 +15,9 @@ import styles from "@/components/gamer-type/gamer-type.module.css";
  * so nobody can tell which codes once existed.
  */
 export async function generateMetadata({ params }: PageProps<"/t/[code]">): Promise<Metadata> {
+  // Read per request, like the page: without this, the production build tried to prerender
+  // the metadata and logged "unstable value Date.now()" from the database driver (M6).
+  await connection();
   const shared = await getSharedType(getDb(), (await params).code);
   const robots = { index: false, follow: false };
   if (!shared) return { title: "Gamer Type · Wishdeck", robots };

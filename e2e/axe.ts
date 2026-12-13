@@ -21,3 +21,26 @@ export async function audit(page: Page, only?: string) {
     blocking.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target).join(" | ")})`),
   ).toEqual([]);
 }
+
+/**
+ * Wait until an element has stopped moving and fading. Mid-animation, a card is partly
+ * transparent, and axe measures its text as low contrast (seen in Milestone 6, where the
+ * faster production build scanned the top card while it was still being dealt).
+ */
+export async function settled(page: Page, selector: string) {
+  await page.waitForFunction(async (sel) => {
+    const element = document.querySelector(sel);
+    if (!element) return false;
+    const look = () => {
+      let opacity = 1;
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        opacity *= Number(getComputedStyle(node).opacity);
+      }
+      const box = element.getBoundingClientRect();
+      return `${opacity}|${box.x}|${box.y}|${box.width}`;
+    };
+    const before = look();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    return before === look() && before.startsWith("1|");
+  }, selector);
+}

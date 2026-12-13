@@ -2,10 +2,10 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { saveStarterPicksAction, searchGamesAction, skipStarterPicksAction } from "@/app/actions";
 import { AccountHud } from "@/components/account/AccountHud";
-import { MiniCard } from "@/components/card/MiniCard";
+import { MiniCard, type ArtLoading } from "@/components/card/MiniCard";
 import type { SteamAccount } from "@/lib/account/import";
 import type { CardData } from "@/lib/cards/card";
 import { STARTER_PICKS } from "@/lib/onboarding/rules";
@@ -14,6 +14,14 @@ import styles from "./starter-picks.module.css";
 
 /** Wait this long after the last keystroke before searching. */
 const SEARCH_DELAY_MS = 250;
+
+/**
+ * The first three rows on a phone. Their art loads first and the rest waits for it: on a
+ * slow connection, 30 images at once made the first ones take 9 seconds (Milestone 6).
+ */
+const FIRST_WAVE = 9;
+/** Stop holding the rest back after this long, even if a first-wave image never arrives. */
+const FIRST_WAVE_TIMEOUT_MS = 4000;
 
 /**
  * First visit (ADR 0023): pick 3 games you love from the most-reviewed games, or search
@@ -28,16 +36,29 @@ interface StarterPicksProps {
   account?: SteamAccount | null;
 }
 
+const noSubscription = () => () => {};
+
 export function StarterPicks({ choices, initialPicks = [], account = null }: StarterPicksProps) {
   const [picks, setPicks] = useState<CardData[]>(initialPicks);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<CardData[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const [dealFailed, setDealFailed] = useState(false);
   const [dealing, startDealing] = useTransition();
+  const [firstWaveSettled, setFirstWaveSettled] = useState(0);
+  const [waitedEnough, setWaitedEnough] = useState(false);
   const searchId = useId();
   const latestQuery = useRef("");
   const catalogSize = choices[0]?.catalogSize ?? 0;
   const full = picks.length === STARTER_PICKS;
+  // False in the server's HTML, true once React runs here: until then a tap does nothing.
+  // The speed test (e2e/speed.spec.ts) waits for it before calling the screen ready.
+  const interactive = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
 
   // Search as you type, after a short pause. Older answers that arrive late are ignored.
   useEffect(() => {
@@ -46,13 +67,27 @@ export function StarterPicks({ choices, initialPicks = [], account = null }: Sta
     if (!text) return;
     const timer = window.setTimeout(async () => {
       setSearching(true);
-      const found = await searchGamesAction({ query: text });
-      if (latestQuery.current !== text) return;
-      setResults(found);
-      setSearching(false);
+      setSearchFailed(false);
+      try {
+        const found = await searchGamesAction({ query: text });
+        if (latestQuery.current !== text) return;
+        setResults(found);
+      } catch (error) {
+        console.error("[picks] search failed", error);
+        if (latestQuery.current === text) setSearchFailed(true);
+      } finally {
+        if (latestQuery.current === text) setSearching(false);
+      }
     }, SEARCH_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [query]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWaitedEnough(true), FIRST_WAVE_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const firstWaveDone = waitedEnough || firstWaveSettled >= Math.min(FIRST_WAVE, choices.length);
+  const settleOne = () => setFirstWaveSettled((n) => n + 1);
 
   function toggle(card: CardData) {
     if (picks.some((p) => p.appid === card.appid)) {
@@ -64,16 +99,38 @@ export function StarterPicks({ choices, initialPicks = [], account = null }: Sta
     setPicks((current) => [...current, card]);
   }
 
+  /** Run the action that deals the deck; if it fails, say so and let them press again. */
+  function startDeal(action: () => Promise<void>) {
+    setDealFailed(false);
+    startDealing(async () => {
+      try {
+        await action();
+      } catch (error) {
+        console.error("[picks] couldn't deal the deck", error);
+        setDealFailed(true);
+      }
+    });
+  }
+
   function deal() {
     if (!full || dealing) return;
     sfx.deal();
-    startDealing(() => saveStarterPicksAction({ appids: picks.map((p) => p.appid) }));
+    startDeal(() => saveStarterPicksAction({ appids: picks.map((p) => p.appid) }));
   }
 
-  const showing = query.trim() ? (results ?? []) : choices;
+  const searchingNow = Boolean(query.trim());
+  const artFor = (index: number): ArtLoading =>
+    searchingNow ? "lazy" : index < FIRST_WAVE ? "first" : firstWaveDone ? "lazy" : "later";
+
+  const showing = searchingNow ? (results ?? []) : choices;
 
   return (
-    <section className={styles.picker} aria-labelledby="picks-title">
+    <section
+      className={styles.picker}
+      aria-labelledby="picks-title"
+      data-fixed-tray
+      data-interactive={interactive || undefined}
+    >
       <header className={styles.head}>
         <div className={styles.topRow}>
           <span className={styles.wordmark}>Wishdeck</span>
@@ -112,17 +169,19 @@ export function StarterPicks({ choices, initialPicks = [], account = null }: Sta
       </div>
 
       <p className={styles.gridLabel} aria-live="polite">
-        {query.trim()
-          ? searching && !results
-            ? "Searching…"
-            : showing.length === 0
-              ? `No games match “${query.trim()}”`
-              : `${showing.length === 12 ? "Top 12 matches" : `${showing.length} matches`}`
+        {searchingNow
+          ? searchFailed
+            ? "Search isn’t answering. Try again in a moment."
+            : searching && !results
+              ? "Searching…"
+              : showing.length === 0
+                ? `No games match “${query.trim()}”`
+                : `${showing.length === 12 ? "Top 12 matches" : `${showing.length} matches`}`
           : "Most played on Steam"}
       </p>
 
       <ul className={styles.grid}>
-        {showing.map((card) => {
+        {showing.map((card, index) => {
           const order = picks.findIndex((p) => p.appid === card.appid);
           const picked = order >= 0;
           return (
@@ -135,7 +194,11 @@ export function StarterPicks({ choices, initialPicks = [], account = null }: Sta
                 data-dimmed={full && !picked}
                 onClick={() => toggle(card)}
               >
-                <MiniCard card={card} />
+                <MiniCard
+                  card={card}
+                  art={artFor(index)}
+                  onArtSettled={!searchingNow && index < FIRST_WAVE ? settleOne : undefined}
+                />
                 <AnimatePresence>
                   {picked && (
                     <motion.span
@@ -185,16 +248,21 @@ export function StarterPicks({ choices, initialPicks = [], account = null }: Sta
           {dealing
             ? "Dealing…"
             : full
-              ? "Deal my deck"
+              ? dealFailed
+                ? "Didn’t go through. Deal again"
+                : "Deal my deck"
               : `Pick ${STARTER_PICKS - picks.length} more`}
         </button>
       </div>
+      <p className={styles.srOnly} role="alert">
+        {dealFailed ? "Couldn’t reach the server to deal your deck. Your picks are kept." : ""}
+      </p>
 
       <button
         type="button"
         className={styles.skip}
         disabled={dealing}
-        onClick={() => startDealing(() => skipStarterPicksAction())}
+        onClick={() => startDeal(() => skipStarterPicksAction())}
       >
         {initialPicks.length > 0 ? "Keep my current picks" : "Skip, deal me random cards"}
       </button>

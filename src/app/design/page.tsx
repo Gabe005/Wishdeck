@@ -68,7 +68,7 @@ async function Specimen() {
 
       <section className={styles.cards} aria-label="Specimen cards">
         {cards.map((card, i) => (
-          <GameCard key={card.appid} card={card} priority={i < 4} />
+          <GameCard key={card.appid} card={card} eager={i < 4} />
         ))}
       </section>
 

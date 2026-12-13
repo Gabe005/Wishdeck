@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { audit } from "./axe";
+import { audit, settled } from "./axe";
 import { deleteGuest } from "./guests";
 
 test.afterEach(async ({ context }) => deleteGuest(context));
@@ -26,6 +26,7 @@ test("deck and the card back", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /skip/i }).click();
   await expect(page.locator("[data-top] article")).toBeVisible();
+  await settled(page, "[data-top] article"); // dealt and done fading in
   await audit(page);
 
   await page.getByRole("button", { name: "Flip", exact: true }).click();

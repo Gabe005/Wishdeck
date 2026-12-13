@@ -23,6 +23,7 @@ import { buzz } from "@/lib/haptics";
 import { storeUrl } from "@/lib/steam/open";
 import { useOpenGame } from "@/components/steam/useOpenGame";
 import { AccountHud } from "@/components/account/AccountHud";
+import { TableMessage, tableAction } from "@/components/states/TableMessage";
 import type { SteamAccount } from "@/lib/account/import";
 import { CardBack, type BackAction } from "./CardBack";
 import styles from "./deck.module.css";
@@ -51,7 +52,15 @@ interface DeckProps {
 
 interface Toast extends UnlockedAchievement {
   key: number;
+  /** Achievements are gold-edged; notices (a swipe that didn't save) are plain. */
+  kind: "achievement" | "notice";
 }
+
+/**
+ * Where the next cards come from. "failed": the server didn't answer the last refill;
+ * "exhausted": it answered with nothing left to deal (every game swiped or excluded).
+ */
+type Supply = "ok" | "failed" | "exhausted";
 
 /**
  * The swipe deck on its playmat (ADRs 0019, 0020). Right = want, left = pass, up = flip
@@ -81,6 +90,7 @@ export function Deck({ initialCards, initialWantCount, initialXp, account }: Dec
     null,
   );
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [supply, setSupply] = useState<Supply>(initialCards.length > 0 ? "ok" : "exhausted");
   const router = useRouter();
   // Swipes still being saved. The deck updates instantly, but the binder is rendered by the
   // server, so opening it waits for these first (or a just-wanted game would be missing).
@@ -142,34 +152,66 @@ export function Deck({ initialCards, initialWantCount, initialXp, account }: Dec
       for (const card of fresh) seen.current.add(card.appid);
       if (fresh.length > 0) sfx.deal();
       setCards((current) => [...current, ...fresh]);
+      setSupply(fresh.length > 0 ? "ok" : "exhausted");
     } catch (error) {
       console.error("[deck] couldn't load more cards", error);
+      setSupply("failed");
     } finally {
       loadingMore.current = false;
     }
   }, []);
 
+  // Each swipe that leaves few cards asks again, so a failed refill retries on its own
+  // while cards remain. Once the deck is empty, the message's button asks instead.
   useEffect(() => {
-    if (cards.length <= REFILL_AT) void refill();
+    if (cards.length <= REFILL_AT && cards.length > 0) void refill();
   }, [cards.length, refill]);
+  useEffect(() => {
+    if (cards.length === 0 && supply === "ok") void refill();
+  }, [cards.length, supply, refill]);
 
   const settleDrag = useCallback(() => {
     animate(dragX, 0, SETTLE);
     animate(dragY, 0, SETTLE);
   }, [dragX, dragY]);
 
-  const showToasts = useCallback((unlocked: UnlockedAchievement[]) => {
-    if (unlocked.length === 0) return;
-    sfx.achievement();
-    const added = unlocked.map((a) => ({ ...a, key: ++toastKey.current }));
-    setToasts((current) => [...current, ...added]);
-    for (const toast of added) {
-      window.setTimeout(
-        () => setToasts((current) => current.filter((t) => t.key !== toast.key)),
-        4200,
-      );
-    }
+  const pushToast = useCallback((toast: Omit<Toast, "key">) => {
+    const key = ++toastKey.current;
+    setToasts((current) => [...current, { ...toast, key }]);
+    window.setTimeout(() => setToasts((current) => current.filter((t) => t.key !== key)), 4200);
   }, []);
+
+  const showToasts = useCallback(
+    (unlocked: UnlockedAchievement[]) => {
+      if (unlocked.length === 0) return;
+      sfx.achievement();
+      for (const achievement of unlocked) pushToast({ ...achievement, kind: "achievement" });
+    },
+    [pushToast],
+  );
+
+  /**
+   * A swipe the server never saved: the card comes back on top, with its XP and its place
+   * in the binder count taken back, so the deck never shows a choice that isn't stored.
+   */
+  const unswipe = useCallback(
+    (card: CardData, direction: Direction, gained: number) => {
+      setCards((current) =>
+        current.some((c) => c.appid === card.appid) ? current : [card, ...current],
+      );
+      setHistory((h) => h.filter((entry) => entry.card.appid !== card.appid));
+      commitXp(Math.max(0, xpRef.current - gained));
+      if (direction === "want") setWantCount((n) => Math.max(0, n - 1));
+      setAnnouncement(`Couldn't save that swipe. ${card.name} is back on top.`);
+      pushToast({
+        id: "unsaved",
+        kind: "notice",
+        title: "Not saved",
+        description: `Lost the connection, so ${card.name} is back on top. Swipe it again.`,
+      });
+    },
+    [commitXp, pushToast],
+  );
 
   const decide = useCallback(
     (direction: Direction, velocity = { x: direction === "want" ? 1600 : -1600, y: 0 }) => {
@@ -217,10 +259,11 @@ export function Deck({ initialCards, initialWantCount, initialXp, account }: Dec
           showToasts(progress.unlocked);
         } catch (error) {
           console.error("[deck] couldn't save swipe", error);
+          unswipe(card, direction, gained);
         }
       });
     },
-    [cards, settleDrag, showToasts, commitXp, track],
+    [cards, settleDrag, showToasts, commitXp, track, unswipe],
   );
 
   const undo = useCallback(() => {
@@ -242,9 +285,15 @@ export function Deck({ initialCards, initialWantCount, initialXp, account }: Dec
         if (total !== null) commitXp(total);
       } catch (error) {
         console.error("[deck] couldn't undo swipe", error);
+        pushToast({
+          id: "unsaved",
+          kind: "notice",
+          title: "Undo not saved",
+          description: `Lost the connection. Swipe ${last.card.name} again to make it count.`,
+        });
       }
     });
-  }, [history, commitXp, track]);
+  }, [history, commitXp, track, pushToast]);
 
   const flip = useCallback(
     (card: CardData) => {
@@ -477,7 +526,51 @@ export function Deck({ initialCards, initialWantCount, initialXp, account }: Dec
       </div>
 
       <div ref={stackRef} className={styles.stack}>
-        {cards.length === 0 && <p className={styles.empty}>Shuffling more games…</p>}
+        {cards.length === 0 && supply === "ok" && (
+          <p className={styles.empty}>Shuffling more games…</p>
+        )}
+        {cards.length === 0 && supply === "failed" && (
+          <TableMessage
+            className={styles.stackMessage}
+            headingLevel={2}
+            role="alert"
+            kicker="Lost the connection"
+            title="No answer"
+            actions={
+              <button
+                type="button"
+                className={tableAction.primary}
+                onClick={() => setSupply("ok")} // the effect above asks again
+              >
+                Deal again
+              </button>
+            }
+          >
+            <p>
+              The server didn&apos;t answer when we asked for more cards. Your swipes so far are
+              saved.
+            </p>
+          </TableMessage>
+        )}
+        {cards.length === 0 && supply === "exhausted" && (
+          <TableMessage
+            className={styles.stackMessage}
+            headingLevel={2}
+            role="status"
+            kicker="End of the deck"
+            title="You've seen them all"
+            actions={
+              <Link href="/binder" className={tableAction.primary}>
+                Open your binder
+              </Link>
+            }
+          >
+            <p>
+              Every game we could deal you has been swiped, owned or wishlisted. New games join the
+              catalog every night.
+            </p>
+          </TableMessage>
+        )}
         <AnimatePresence custom={exitThrow}>
           {visible
             .map((card, depth) => (
@@ -570,13 +663,16 @@ export function Deck({ initialCards, initialWantCount, initialXp, account }: Dec
             <motion.div
               key={toast.key}
               className={styles.toast}
+              data-kind={toast.kind}
               layout
               initial={{ opacity: 0, y: -24, scale: 0.9 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -12, scale: 0.95 }}
               transition={{ type: "spring", stiffness: 420, damping: 28 }}
             >
-              <span className={styles.toastKicker}>Achievement unlocked</span>
+              <span className={styles.toastKicker}>
+                {toast.kind === "achievement" ? "Achievement unlocked" : "Heads up"}
+              </span>
               <span className={styles.toastTitle}>{toast.title}</span>
               <span className={styles.toastText}>{toast.description}</span>
             </motion.div>

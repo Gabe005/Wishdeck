@@ -129,6 +129,8 @@ These need your accounts, so they're yours to do. Put secrets into files yoursel
 **Done when:** the "under 10 seconds" goal holds on a phone over 4G, and every docs page is current.
 **Docs:** a final architecture refresh, the code tour, a glossary, and a **lessons learned** page (interview gold).
 
+**Status (2026-12-13): first of two pull requests built, awaiting review** ([ADR 0036](decisions/0036-m6-two-prs-neon-branch-ci-throttled-speed-test.md)). A throttled browser test now times the goal itself, on an emulated phone over Slow 4G: it started at **23.1 s** and now runs in **9.2–13.4 s** from a PC 235 ms from the database, where 6.5–8 s of that is waiting on the server. The fair gate is CI, next to the database, in the second pull request. The fixes: starter art in two waves, a cached starter grid, the catalog loaded while you choose. The indexes were measured and none were needed. The error and 404 pages, the deck's "No answer" and "You've seen them all", a swipe that didn't save coming back on top, and the footer are in ([build guide 06](build-guide/06-polish-and-launch.md)). Next: the browser tests in CI on a Neon branch per run, the README and the production address.
+
 ---
 
 ## Stretch ideas (not committed)
