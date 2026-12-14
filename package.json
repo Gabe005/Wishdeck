@@ -19,6 +19,7 @@
     "catalog:stats": "tsx scripts/catalog-stats.ts",
     "e2e": "playwright test",
     "e2e:speed": "playwright test speed --project=phone --config playwright.speed.config.ts",
+    "readme:media": "playwright test --config playwright.media.config.ts",
     "eval:recommender": "tsx scripts/evaluate-recommender.ts",
     "deck:sample": "tsx scripts/sample-deck.ts",
     "type:sample": "tsx scripts/sample-type.ts"

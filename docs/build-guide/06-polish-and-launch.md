@@ -17,7 +17,8 @@ The second pull request, **launch**, adds:
 
 5. **The browser tests in CI**, each run on its own throwaway Neon branch.
 6. **The production address**: `https://wishdeck-app.vercel.app`.
-7. The README and the final docs (still to come).
+7. **The README**, with screenshots and a demo GIF made by a script.
+8. The final docs (still to come).
 
 ## Concepts you need
 
@@ -160,6 +161,17 @@ Three settings on Vercel, all by hand (Project → Settings):
 
 In the code, the address now has one more reader. A shared Gamer Type (`/t/<code>`) has a preview image, and chat apps need its full address, so the root layout sets `metadataBase` from `siteUrl()` (`src/lib/site-url.ts`): `APP_ORIGIN` first, then the production host Vercel sets itself. Before, a production build warned that it fell back to `http://localhost:3000`. `siteUrl` deliberately doesn't use `getServerEnv()`, because the layout is read at build time and the CI build has no `DATABASE_URL` to validate.
 
+## The README's pictures
+
+The README shows the app instead of describing it: a demo GIF and six stills. They're made by a script, `pnpm readme:media` (`media/readme.spec.ts`, through `playwright.media.config.ts`), so they can be re-made in a few minutes after any UI change, instead of going stale:
+
+- It's a Playwright test file, but in its own folder (`media/`), so `pnpm e2e` and CI never run it. It drives a Pixel 7-sized browser on a local production build.
+- **The stranger's first minute:** pick three games (the third from search), deal, flip a card, swipe, open the binder. Playwright records it as a video; `ffmpeg` (which must be installed) cuts the page loading off the start and turns it into a looping GIF at 8 frames a second, 260 px wide, with a palette made for the clip. About 4 MB for 27 seconds.
+- **The player card:** a fake Steam user (the same trick as the browser tests, [ADR 0031](../decisions/0031-testing-sign-in-seeded-sessions.md)) with a library of real catalog games, mostly turn-based strategy. Then Share, and the link's preview image is saved too.
+- Stills wait until every image _on screen_ has loaded. Off-screen lazy images (the gallery on a card's back) never load, so waiting for all of them hangs.
+- The card's back is taken before the first Want: the "First pick" achievement toast would cover it.
+- Everything it creates in the database is deleted at the end.
+
 ## Code walkthrough
 
 1. **`e2e/speed.spec.ts`.** The throttling, the two stretches, the server's share from `request.timing()`.
@@ -171,6 +183,7 @@ In the code, the address now has one more reader. A shared Gamer Type (`/t/<code
 7. **`src/components/site/Playmat.tsx`** and **`playmat.module.css`.** The felt layers, the mirrored corners, the seal's `textPath`, the props.
 8. **`.github/workflows/ci.yml`**, job `e2e`. The branch's name and expiry, the two connection strings (`db_url_pooled` for the app, `db_url` for migrations), and the delete step's `if: always()`.
 9. **`src/lib/site-url.ts`** and `metadataBase` in **`src/app/layout.tsx`.**
+10. **`media/readme.spec.ts`.** `artLoaded` (on-screen only), `swipe` (a mouse drag), and the ffmpeg filter that makes the GIF.
 
 ## Verify it works
 
