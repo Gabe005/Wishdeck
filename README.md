@@ -43,11 +43,11 @@ Swipe through Steam games like a deck of cards. Right to want a game, left to pa
 
 Next.js 16 (App Router, Server Actions) and TypeScript · Postgres on Neon, through Drizzle · hosted on Vercel · Steam's store APIs for a nightly catalog of about 12,000 games, Steam's Web API and OpenID for sign-in.
 
-- **Tested:** 233 unit tests (Vitest), and browser tests (Playwright) for every main flow, each scanned for accessibility with axe.
+- **Tested:** 247 unit tests (Vitest), and browser tests (Playwright) for every main flow, each scanned for accessibility with axe.
 - **CI:** lint, format, typecheck, unit tests and a build on every push; then the browser tests run on a production build, against a throwaway copy of the database made for that run.
 - **Fast:** a stranger is swiping in **under 10 seconds on a phone over Slow 4G**, measured by a throttled browser test in CI.
 
-The [architecture overview](docs/architecture.md) has the full picture, and every choice is written down with the options it beat in [37 decision records](docs/decisions/README.md).
+The [architecture overview](docs/architecture.md) has the full picture, and every choice is written down with the options it beat in [38 decision records](docs/decisions/README.md).
 
 ## Run it locally
 

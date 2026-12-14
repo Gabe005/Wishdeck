@@ -89,8 +89,22 @@ export function Binder({ initialEntries }: { initialEntries: BinderEntry[] }) {
   const remove = useCallback((card: CardData) => {
     setPulledId(null);
     setArmedRemove(null);
-    setEntries((list) => list.filter((e) => e.card.appid !== card.appid));
-    void removeFromBinderAction({ appid: card.appid });
+    let removed: { entry: BinderEntry; at: number } | null = null;
+    setEntries((list) => {
+      const at = list.findIndex((e) => e.card.appid === card.appid);
+      if (at >= 0) removed = { entry: list[at]!, at };
+      return list.filter((e) => e.card.appid !== card.appid);
+    });
+    // Over the rate limit (ADR 0038) nothing was removed, so the card goes back.
+    void removeFromBinderAction({ appid: card.appid }).then((slow) => {
+      const back = removed;
+      if (!slow || !back) return;
+      setEntries((list) =>
+        list.some((e) => e.card.appid === card.appid)
+          ? list
+          : [...list.slice(0, back.at), back.entry, ...list.slice(back.at)],
+      );
+    });
   }, []);
 
   // "Remove" needs a second press within a few seconds, so one stray tap can't lose a card.

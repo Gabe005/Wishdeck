@@ -293,3 +293,16 @@ export const gamerTypes = pgTable("gamer_types", {
   shareCode: text("share_code").unique(),
   sharedAt: timestamp("shared_at", { withTimezone: true }),
 });
+
+// ── Rate limits (ADR 0038) ────────────────────────────────────────────────────────────
+
+/**
+ * One counter per rate-limit key (src/lib/rate-limit/store.ts). The key is a SHA-256 hash
+ * of the limit's name and who is counted (a user ID or an address), so no address is
+ * stored. Rows restart when their window passes; old ones are pruned now and then.
+ */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  hits: integer("hits").notNull(),
+});

@@ -8,6 +8,7 @@ import { AccountHud } from "@/components/account/AccountHud";
 import { MiniCard, type ArtLoading } from "@/components/card/MiniCard";
 import type { SteamAccount } from "@/lib/account/import";
 import type { CardData } from "@/lib/cards/card";
+import { isSlowDown, waitInWords, type SlowDown } from "@/lib/rate-limit/rules";
 import { STARTER_PICKS } from "@/lib/onboarding/rules";
 import { sfx } from "@/lib/sfx/sfx";
 import styles from "./starter-picks.module.css";
@@ -43,8 +44,9 @@ export function StarterPicks({ choices, initialPicks = [], account = null }: Sta
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<CardData[] | null>(null);
   const [searching, setSearching] = useState(false);
-  const [searchFailed, setSearchFailed] = useState(false);
-  const [dealFailed, setDealFailed] = useState(false);
+  // A search or deal that didn't go through: "failed", or a SlowDown over the rate limit.
+  const [searchFailed, setSearchFailed] = useState<false | "failed" | SlowDown>(false);
+  const [dealFailed, setDealFailed] = useState<false | "failed" | SlowDown>(false);
   const [dealing, startDealing] = useTransition();
   const [firstWaveSettled, setFirstWaveSettled] = useState(0);
   const [waitedEnough, setWaitedEnough] = useState(false);
@@ -71,10 +73,11 @@ export function StarterPicks({ choices, initialPicks = [], account = null }: Sta
       try {
         const found = await searchGamesAction({ query: text });
         if (latestQuery.current !== text) return;
-        setResults(found);
+        if (isSlowDown(found)) setSearchFailed(found);
+        else setResults(found);
       } catch (error) {
         console.error("[picks] search failed", error);
-        if (latestQuery.current === text) setSearchFailed(true);
+        if (latestQuery.current === text) setSearchFailed("failed");
       } finally {
         if (latestQuery.current === text) setSearching(false);
       }
@@ -100,14 +103,15 @@ export function StarterPicks({ choices, initialPicks = [], account = null }: Sta
   }
 
   /** Run the action that deals the deck; if it fails, say so and let them press again. */
-  function startDeal(action: () => Promise<void>) {
+  function startDeal(action: () => Promise<SlowDown | null>) {
     setDealFailed(false);
     startDealing(async () => {
       try {
-        await action();
+        const slow = await action();
+        if (slow) setDealFailed(slow);
       } catch (error) {
         console.error("[picks] couldn't deal the deck", error);
-        setDealFailed(true);
+        setDealFailed("failed");
       }
     });
   }
@@ -171,7 +175,9 @@ export function StarterPicks({ choices, initialPicks = [], account = null }: Sta
       <p className={styles.gridLabel} aria-live="polite">
         {searchingNow
           ? searchFailed
-            ? "Search isn’t answering. Try again in a moment."
+            ? searchFailed === "failed"
+              ? "Search isn’t answering. Try again in a moment."
+              : `That’s a lot of searching. Wait ${waitInWords(searchFailed.retryAfterSeconds)}, then type again.`
             : searching && !results
               ? "Searching…"
               : showing.length === 0
@@ -255,7 +261,11 @@ export function StarterPicks({ choices, initialPicks = [], account = null }: Sta
         </button>
       </div>
       <p className={styles.srOnly} role="alert">
-        {dealFailed ? "Couldn’t reach the server to deal your deck. Your picks are kept." : ""}
+        {dealFailed === "failed"
+          ? "Couldn’t reach the server to deal your deck. Your picks are kept."
+          : dealFailed
+            ? `Too many tries at once. Wait ${waitInWords(dealFailed.retryAfterSeconds)} and deal again. Your picks are kept.`
+            : ""}
       </p>
 
       <button

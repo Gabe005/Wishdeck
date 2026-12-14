@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { limit, limitByIp } from "@/app/_lib/rate-limit";
 import { currentUserId, endSession, requireUserId } from "@/app/_lib/session";
 import {
   getSteamAccount,
@@ -20,6 +21,7 @@ import {
   searchGames,
 } from "@/lib/onboarding/starter";
 import type { CardData } from "@/lib/cards/card";
+import type { SlowDown } from "@/lib/rate-limit/rules";
 import { getDb } from "@/lib/db";
 import { dealCards } from "@/lib/deck/deck";
 import { shareGamerType, stopSharing } from "@/lib/gamer-type/store";
@@ -32,8 +34,19 @@ import {
 
 /**
  * Server Actions: functions the browser calls directly, as if they were local. Next.js turns
- * each call into a POST request. Anyone can send one, so every input is validated here.
+ * each call into a POST request. Anyone can send one, so every input is validated here,
+ * and each is rate-limited (ADR 0038): over the limit, an action does nothing and returns
+ * a SlowDown, which the page turns into a "slow down" message instead of an error.
  */
+
+/**
+ * The person's user ID, creating a guest on their first swipe; or a SlowDown if this
+ * address has made too many guests lately (each cookie-less call would make another).
+ */
+async function userOrNewGuest(userId: string | null): Promise<string | SlowDown> {
+  if (userId) return userId;
+  return (await limitByIp("guest")) ?? requireUserId();
+}
 
 const appid = z.number().int().positive();
 
@@ -48,19 +61,27 @@ const swipeInput = z.object({
  * Record a swipe, award its XP and check achievements. The first swipe creates the guest
  * account and its session cookie.
  */
-export async function swipeAction(input: z.input<typeof swipeInput>): Promise<SwipeProgress> {
+export async function swipeAction(
+  input: z.input<typeof swipeInput>,
+): Promise<SwipeProgress | SlowDown> {
   const { appid, direction, localHour } = swipeInput.parse(input);
-  const userId = await requireUserId();
+  const known = await currentUserId();
+  const slow = await limit("swipe", known);
+  if (slow) return slow;
+  const userId = await userOrNewGuest(known);
+  if (typeof userId !== "string") return userId;
   const db = getDb();
   await recordSwipe(db, userId, appid, direction);
   return applySwipeProgress(db, userId, appid, direction, localHour ?? null);
 }
 
 /** Undo a swipe and take back its XP. Returns the new XP total (null if nothing changed). */
-export async function undoSwipeAction(input: { appid: number }): Promise<number | null> {
+export async function undoSwipeAction(input: { appid: number }): Promise<number | null | SlowDown> {
   const parsed = z.object({ appid }).parse(input);
   const userId = await currentUserId();
   if (!userId) return null;
+  const slow = await limit("write", userId);
+  if (slow) return slow;
   const db = getDb();
   const direction = await undoSwipe(db, userId, parsed.appid);
   return direction ? reverseSwipeProgress(db, userId, parsed.appid, direction) : null;
@@ -69,9 +90,12 @@ export async function undoSwipeAction(input: { appid: number }): Promise<number 
 const moreInput = z.object({ exclude: z.array(appid).max(500) });
 
 /** The next cards for the deck, skipping everything the browser already has. */
-export async function moreCardsAction(input: z.input<typeof moreInput>): Promise<CardData[]> {
+export async function moreCardsAction(
+  input: z.input<typeof moreInput>,
+): Promise<CardData[] | SlowDown> {
   const { exclude } = moreInput.parse(input);
-  return dealCards({ userId: await currentUserId(), exclude, limit: 10 });
+  const userId = await currentUserId();
+  return (await limit("deal", userId)) ?? dealCards({ userId, exclude, limit: 10 });
 }
 
 // ── Binder (ADR 0021) ──────────────────────────────────────────────────────────────────
@@ -83,25 +107,29 @@ export async function moreCardsAction(input: z.input<typeof moreInput>): Promise
 export async function markSentAction(input: { appid: number }): Promise<string | null> {
   const parsed = z.object({ appid }).parse(input);
   const userId = await currentUserId();
-  return userId ? markSent(getDb(), userId, parsed.appid) : null;
+  if (!userId || (await limit("write", userId))) return null;
+  return markSent(getDb(), userId, parsed.appid);
 }
 
 /**
  * Take a game out of the binder. It becomes a pass, so the deck won't deal it again.
  * XP isn't changed: the swipe still happened.
  */
-export async function removeFromBinderAction(input: { appid: number }): Promise<void> {
+export async function removeFromBinderAction(input: { appid: number }): Promise<SlowDown | null> {
   const parsed = z.object({ appid }).parse(input);
   const userId = await currentUserId();
-  if (userId) await recordSwipe(getDb(), userId, parsed.appid, "pass");
+  if (!userId) return null;
+  const slow = await limit("write", userId);
+  if (!slow) await recordSwipe(getDb(), userId, parsed.appid, "pass");
+  return slow;
 }
 
 // ── Onboarding (ADR 0023) ─────────────────────────────────────────────────────────────
 
 /** Search the catalog by name for the starter-picks screen. */
-export async function searchGamesAction(input: { query: string }): Promise<CardData[]> {
+export async function searchGamesAction(input: { query: string }): Promise<CardData[] | SlowDown> {
   const { query } = z.object({ query: z.string().max(80) }).parse(input);
-  return searchGames(query);
+  return (await limit("search", await currentUserId())) ?? searchGames(query);
 }
 
 const picksInput = z.object({
@@ -115,25 +143,35 @@ const picksInput = z.object({
  * Save the 3 starter picks, creating the guest on the way, then refresh the page so the
  * server deals a deck seeded by them.
  */
-export async function saveStarterPicksAction(input: z.input<typeof picksInput>): Promise<void> {
+export async function saveStarterPicksAction(
+  input: z.input<typeof picksInput>,
+): Promise<SlowDown | null> {
   const { appids } = picksInput.parse(input);
-  await saveStarterPicks(getDb(), await requireUserId(), appids);
+  const known = await currentUserId();
+  const userId = (await limit("write", known)) ?? (await userOrNewGuest(known));
+  if (typeof userId !== "string") return userId;
+  await saveStarterPicks(getDb(), userId, appids);
   refresh();
+  return null;
 }
 
 /**
  * Skip the picker. A first-time visitor gets random cards (the guest is created so the
  * choice is remembered); someone re-picking keeps the picks they had.
  */
-export async function skipStarterPicksAction(): Promise<void> {
-  await finishOnboarding(getDb(), await requireUserId());
+export async function skipStarterPicksAction(): Promise<SlowDown | null> {
+  const known = await currentUserId();
+  const userId = (await limit("write", known)) ?? (await userOrNewGuest(known));
+  if (typeof userId !== "string") return userId;
+  await finishOnboarding(getDb(), userId);
   refresh();
+  return null;
 }
 
 /** Pick your 3 games again: back to the picker, pre-filled with the current picks. */
 export async function repickStarterAction(): Promise<void> {
   const userId = await currentUserId();
-  if (userId) await reopenOnboarding(getDb(), userId);
+  if (userId && !(await limit("write", userId))) await reopenOnboarding(getDb(), userId);
   redirect("/");
 }
 
@@ -147,7 +185,8 @@ export type ImportResult =
 /**
  * Read this person's profile, library and wishlist from Steam. Used by the import screen
  * after sign-in and by "Refresh from Steam". Within a minute of the last import it returns
- * that one instead: each import spends our API key's calls, so it can't be spammed.
+ * that one instead: each import spends our API key's calls, so it can't be spammed. That
+ * cooldown is its rate limit; it isn't counted again here.
  */
 export async function importFromSteamAction(): Promise<ImportResult> {
   const userId = await currentUserId();
@@ -178,11 +217,15 @@ export async function importFromSteamAction(): Promise<ImportResult> {
  */
 export async function shareTypeAction(): Promise<string | null> {
   const userId = await currentUserId();
-  if (!userId || !(await getSteamAccount(getDb(), userId))) return null;
+  if (!userId || (await limit("write", userId))) return null;
+  if (!(await getSteamAccount(getDb(), userId))) return null;
   return shareGamerType(getDb(), userId);
 }
 
-/** Take the share link down. Anyone holding the old link now gets "not found". */
+/**
+ * Take the share link down. Anyone holding the old link now gets "not found". Not rate
+ * limited: taking something private back must always work, and it's one small delete.
+ */
 export async function stopSharingAction(): Promise<void> {
   const userId = await currentUserId();
   if (userId) await stopSharing(getDb(), userId);

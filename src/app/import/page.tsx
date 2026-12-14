@@ -10,7 +10,13 @@ import styles from "../page.module.css";
 
 export const metadata: Metadata = { title: "Steam import · Wishdeck" };
 
-const PROBLEMS = new Set<LoginProblem>(["cancelled", "expired", "refused", "steam_down"]);
+const PROBLEMS = new Set<LoginProblem>([
+  "cancelled",
+  "expired",
+  "refused",
+  "steam_down",
+  "too_many",
+]);
 
 /**
  * Where Steam sign-in lands (ADR 0027): it imports your library while you watch, or

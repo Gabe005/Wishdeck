@@ -241,6 +241,11 @@ erDiagram
     text key PK
     jsonb value "resume cursor, last run times"
   }
+  rate_limits {
+    text key PK "hash of limit and user or address"
+    timestamptz window_start
+    int hits
+  }
   users {
     uuid id PK
     text steam_id UK "null for guests"
@@ -362,7 +367,7 @@ Unit tests (Vitest) sit **next to the file they test**: `src/lib/env.ts` is test
 - **Sessions** are a random 256-bit token in a cookie that JavaScript can't read (`HttpOnly`), only sent over HTTPS (`Secure`), with `SameSite=Lax` against cross-site request forgery. The database stores only the token's SHA-256 hash, so a leaked sessions table can't be used to log in (built in M2).
 - **Every Server Action validates its input** with Zod. Anyone can send the POST request behind one, not just our pages.
 - **Store text is rendered as text.** Steam descriptions contain HTML entities; we decode them and never inject raw HTML.
-- **Our own routes and actions are not rate-limited.** It was planned for M6 and not built. What exists: Steam refreshes are limited to one a minute per account, and both hosts are on free plans, which stop rather than bill when a quota runs out. A script hammering `swipeAction` could still use up the free quotas. It's the first item on the list after launch.
+- **Our own routes and actions are rate-limited** ([0038](decisions/0038-rate-limits-postgres-fixed-window.md)), so a script can't use up the free Vercel and Neon quotas. A counter per person (by session, else by address) lives in the `rate_limits` table and resets each window; over the limit, an action returns a "slow down" answer the page shows as a message, and an API route answers 429. Steam refreshes keep their own one-a-minute limit. Page loads aren't limited; Vercel's firewall is the place for that if it's ever needed.
 
 ## Deliberately out of scope
 
