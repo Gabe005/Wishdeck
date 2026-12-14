@@ -5,7 +5,7 @@ import { rateLimits } from "@/lib/db/schema";
 import { RULES, windowStart, type Bucket, type Subject } from "@/lib/rate-limit/rules";
 import { hashKey } from "@/lib/rate-limit/store";
 import { findSessionUser } from "@/lib/session/store";
-import { audit } from "./axe";
+import { audit, settled } from "./axe";
 import { deleteGuest } from "./guests";
 
 /**
@@ -71,6 +71,7 @@ test("a swipe over the limit says slow down and the card comes back", async ({ p
   await expect(page.getByText("Slow down", { exact: true })).toBeVisible();
   await expect.poll(() => topCardName(page)).toBe(wanted);
   await expect(page.getByRole("link", { name: "Binder: 0 games" })).toBeVisible();
+  await settled(page, "[data-top] article"); // the card has finished coming back
   await audit(page);
 });
 
