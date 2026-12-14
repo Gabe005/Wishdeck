@@ -15,6 +15,7 @@ import {
 import { moreCardsAction, swipeAction, undoSwipeAction } from "@/app/actions";
 import { rarityFor, type CardData } from "@/lib/cards/card";
 import { levelFor, xpForSwipe } from "@/lib/progression/progression";
+import { isSlowDown, waitInWords, type SlowDown } from "@/lib/rate-limit/rules";
 import type { UnlockedAchievement } from "@/lib/progression/store";
 import { useReduceMotion } from "@/components/MotionPreference";
 import { setMotionChoice } from "@/lib/motion-preference";
@@ -58,9 +59,10 @@ interface Toast extends UnlockedAchievement {
 
 /**
  * Where the next cards come from. "failed": the server didn't answer the last refill;
- * "exhausted": it answered with nothing left to deal (every game swiped or excluded).
+ * "exhausted": it answered with nothing left to deal (every game swiped or excluded);
+ * "slow": it said slow down (the rate limit, ADR 0038).
  */
-type Supply = "ok" | "failed" | "exhausted";
+type Supply = "ok" | "failed" | "exhausted" | "slow";
 
 /**
  * The swipe deck on its playmat (ADRs 0019, 0020). Right = want, left = pass, up = flip
@@ -91,6 +93,7 @@ export function Deck({ initialCards, initialWantCount, initialXp, account }: Dec
   );
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [supply, setSupply] = useState<Supply>(initialCards.length > 0 ? "ok" : "exhausted");
+  const [slowWait, setSlowWait] = useState(0);
   const router = useRouter();
   // Swipes still being saved. The deck updates instantly, but the binder is rendered by the
   // server, so opening it waits for these first (or a just-wanted game would be missing).
@@ -148,6 +151,11 @@ export function Deck({ initialCards, initialWantCount, initialXp, account }: Dec
     loadingMore.current = true;
     try {
       const more = await moreCardsAction({ exclude: [...seen.current] });
+      if (isSlowDown(more)) {
+        setSlowWait(more.retryAfterSeconds);
+        setSupply("slow");
+        return;
+      }
       const fresh = more.filter((card) => !seen.current.has(card.appid));
       for (const card of fresh) seen.current.add(card.appid);
       if (fresh.length > 0) sfx.deal();
@@ -191,11 +199,12 @@ export function Deck({ initialCards, initialWantCount, initialXp, account }: Dec
   );
 
   /**
-   * A swipe the server never saved: the card comes back on top, with its XP and its place
-   * in the binder count taken back, so the deck never shows a choice that isn't stored.
+   * A swipe the server never saved (no connection, or the rate limit said slow down): the
+   * card comes back on top, with its XP and its place in the binder count taken back, so
+   * the deck never shows a choice that isn't stored.
    */
   const unswipe = useCallback(
-    (card: CardData, direction: Direction, gained: number) => {
+    (card: CardData, direction: Direction, gained: number, slow?: SlowDown) => {
       setCards((current) =>
         current.some((c) => c.appid === card.appid) ? current : [card, ...current],
       );
@@ -203,12 +212,21 @@ export function Deck({ initialCards, initialWantCount, initialXp, account }: Dec
       commitXp(Math.max(0, xpRef.current - gained));
       if (direction === "want") setWantCount((n) => Math.max(0, n - 1));
       setAnnouncement(`Couldn't save that swipe. ${card.name} is back on top.`);
-      pushToast({
-        id: "unsaved",
-        kind: "notice",
-        title: "Not saved",
-        description: `Lost the connection, so ${card.name} is back on top. Swipe it again.`,
-      });
+      pushToast(
+        slow
+          ? {
+              id: "slow-down",
+              kind: "notice",
+              title: "Slow down",
+              description: `That's faster than we can save. ${card.name} is back on top: wait ${waitInWords(slow.retryAfterSeconds)}, then swipe it again.`,
+            }
+          : {
+              id: "unsaved",
+              kind: "notice",
+              title: "Not saved",
+              description: `Lost the connection, so ${card.name} is back on top. Swipe it again.`,
+            },
+      );
     },
     [commitXp, pushToast],
   );
@@ -255,6 +273,10 @@ export function Deck({ initialCards, initialWantCount, initialXp, account }: Dec
           const progress = await track(
             swipeAction({ appid: card.appid, direction, localHour: new Date().getHours() }),
           );
+          if (isSlowDown(progress)) {
+            unswipe(card, direction, gained, progress);
+            return;
+          }
           commitXp(progress.xp); // the server's number is the real one
           showToasts(progress.unlocked);
         } catch (error) {
@@ -282,7 +304,14 @@ export function Deck({ initialCards, initialWantCount, initialXp, account }: Dec
     startTransition(async () => {
       try {
         const total = await track(undoSwipeAction({ appid: last.card.appid }));
-        if (total !== null) commitXp(total);
+        if (isSlowDown(total)) {
+          pushToast({
+            id: "slow-down",
+            kind: "notice",
+            title: "Slow down",
+            description: `Undo not saved. Wait ${waitInWords(total.retryAfterSeconds)}, then swipe ${last.card.name} again to make it count.`,
+          });
+        } else if (total !== null) commitXp(total);
       } catch (error) {
         console.error("[deck] couldn't undo swipe", error);
         pushToast({
@@ -549,6 +578,29 @@ export function Deck({ initialCards, initialWantCount, initialXp, account }: Dec
             <p>
               The server didn&apos;t answer when we asked for more cards. Your swipes so far are
               saved.
+            </p>
+          </TableMessage>
+        )}
+        {cards.length === 0 && supply === "slow" && (
+          <TableMessage
+            className={styles.stackMessage}
+            headingLevel={2}
+            role="status"
+            kicker="Slow down"
+            title="Dealing too fast"
+            actions={
+              <button
+                type="button"
+                className={tableAction.primary}
+                onClick={() => setSupply("ok")} // the effect above asks again
+              >
+                Deal again
+              </button>
+            }
+          >
+            <p>
+              That&apos;s more cards than we deal in a minute. Wait {waitInWords(slowWait)}, then
+              deal again. Your swipes so far are saved.
             </p>
           </TableMessage>
         )}

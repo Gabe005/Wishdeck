@@ -49,3 +49,4 @@ Why keep them: six months from now, or in an interview, the hard question is rar
 | [0035](0035-player-card-page-and-provisional-on-view.md)       | The player card at /me, reached from your level; provisional types worked out on view             | Accepted |
 | [0036](0036-m6-two-prs-neon-branch-ci-throttled-speed-test.md) | Milestone 6: two PRs, a Neon branch per CI run, a throttled speed test, a free vercel.app address | Accepted |
 | [0037](0037-navy-tournament-playmat.md)                        | Backgrounds: a navy tournament playmat under every page                                           | Accepted |
+| [0038](0038-rate-limits-postgres-fixed-window.md)              | Rate limits: a fixed-window counter in Postgres, by session or address                            | Accepted |

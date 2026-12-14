@@ -211,7 +211,9 @@ export function callbackUrl(origin: string, state: string): string {
  * What the person is told when a login fails. Four plain messages, never the internal
  * reason: a forger learns nothing about which check caught them.
  */
-export type LoginProblem = "cancelled" | "expired" | "refused" | "steam_down";
+/** What the import screen tells someone whose sign-in didn't work. "too_many": the
+ * sign-in rate limit (ADR 0038), set by the route rather than by loginProblem. */
+export type LoginProblem = "cancelled" | "expired" | "refused" | "steam_down" | "too_many";
 
 export function loginProblem(reason: LoginFailure | "no_state"): LoginProblem {
   switch (reason) {

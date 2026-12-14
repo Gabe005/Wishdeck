@@ -62,6 +62,6 @@ What building Wishdeck taught, milestone by milestone, in the order it was learn
 
 ## What's left, honestly
 
-- **Rate limiting.** Planned for M6 and not built. Our routes and Server Actions aren't throttled, so a script could use up the free hosting quotas. It's the first job after launch.
+- **Rate limiting covers actions and API routes, not page loads.** Built right after launch ([ADR 0038](decisions/0038-rate-limits-postgres-fixed-window.md)): a counter per person in Postgres. Rendering a page isn't counted, and a refused request still starts a function. If quotas ever run low, Vercel's firewall rules go in front.
 - **The speed margin is thin.** 9.2 seconds against a 10-second budget. If it creeps over, the deal request's database round trips (about 14 in a row) are the next thing to cut.
 - **No real-device timing.** The 4G phone is emulated. A run on an actual mid-range phone over mobile data would confirm the profile matches.
