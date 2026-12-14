@@ -32,6 +32,10 @@ const LOGIN_PROBLEMS: Record<LoginProblem, { title: string; body: string }> = {
     title: "Steam isn't answering",
     body: "Its login service didn't reply, so we couldn't confirm who you are. Your swipes are safe: try again in a few minutes.",
   },
+  too_many: {
+    title: "Too many sign-ins at once",
+    body: "Nothing changed, and your swipes are safe. Wait a minute, then try again.",
+  },
 };
 
 const IMPORT_PROBLEMS: Record<Extract<ImportResult, { ok: false }>["problem"], string> = {

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { limitByIp } from "@/app/_lib/rate-limit";
 import { currentUserId, startSession } from "@/app/_lib/session";
 import { signInWithSteam } from "@/lib/account/sign-in";
 import { getDb } from "@/lib/db";
@@ -15,6 +16,8 @@ export async function GET(request: NextRequest) {
   const origin = originFor(request);
   if (!origin) return untrustedOrigin(request);
   const to = (path: string) => NextResponse.redirect(new URL(path, origin));
+  // Rate limit (ADR 0038), before anything is asked of Steam or the database.
+  if (await limitByIp("signin", request.headers)) return to("/import?problem=too_many");
 
   const state = await takeLoginState();
   if (!state) return to(`/import?problem=${loginProblem("no_state")}`);

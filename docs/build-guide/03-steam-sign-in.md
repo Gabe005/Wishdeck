@@ -139,28 +139,28 @@ Read in this order:
 
 Each item says where it's enforced and what tests it.
 
-| ✓   | Rule                                                                                          | Where                                                        | Tested by                               |
-| --- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------- |
-| ✓   | Steam confirms every login (`check_authentication` answers `is_valid:true`)                   | `verifyLogin`                                                | unit; e2e forged login                  |
-| ✓   | `claimed_id` is a Steam identity URL (`7656119` + 10 digits), and `identity` equals it        | `verifyLogin`                                                | unit                                    |
-| ✓   | `return_to` is exactly our callback, with this browser's state                                | `verifyLogin`, callback route                                | unit; e2e                               |
-| ✓   | `op_endpoint` is Steam's login endpoint                                                       | `verifyLogin`                                                | unit                                    |
-| ✓   | The fields we rely on are covered by the signature                                            | `verifyLogin`                                                | unit                                    |
-| ✓   | Each `openid.*` field appears once                                                            | `verifyLogin`                                                | unit                                    |
-| ✓   | The nonce is under 5 minutes old; Steam refuses a login verified before                       | `verifyLogin`, Steam                                         | unit                                    |
-| ✓   | Login CSRF: a one-time state, HttpOnly, scoped to `/api/auth/steam`, 10 minutes               | `_state.ts`                                                  | e2e (cookie set; missing state refused) |
-| ✓   | Only our own origins build `return_to`; production needs `APP_ORIGIN` or Vercel's URLs        | `trustedOrigin`                                              | unit                                    |
-| ✓   | Signing in issues a new session token and deletes the old one                                 | `startSession`                                               | e2e (old guest token dead)              |
-| ✓   | Signing out is a POST (Server Action)                                                         | `signOutAction`                                              | e2e                                     |
-| ✓   | Session cookie: HttpOnly, Secure in production, SameSite=Lax; only the token's hash is stored | `src/app/_lib/session.ts`, `src/lib/session`                 | M2 tests                                |
-| ✓   | The Steam API key stays on the server and out of git                                          | `getServerEnv`, `.gitignore`                                 | review; secret scan before each commit  |
-| ✓   | Every Steam response is validated with Zod; every call has a timeout                          | `schemas.ts`, `player.ts`                                    | unit, with fixtures                     |
-| ✓   | Avatars only from `https://*.steamstatic.com`                                                 | `safeAvatarUrl`                                              | unit                                    |
-| ✓   | We store no password and no Steam token: only the public SteamID64 and public profile data    | schema                                                       | review                                  |
-| ✓   | The person sees one of four plain errors; the exact reason only goes to the log               | `loginProblem`                                               | unit                                    |
-| ✓   | No test-only login path exists in the app                                                     | [0031](../decisions/0031-testing-sign-in-seeded-sessions.md) | review                                  |
-| ☐   | Our routes are rate-limited                                                                   | After launch                                                 | not built                               |
-| ☐   | `APP_ORIGIN` is set on Vercel for production                                                  | Vercel settings                                              | your step                               |
+| ✓   | Rule                                                                                          | Where                                                          | Tested by                               |
+| --- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------- |
+| ✓   | Steam confirms every login (`check_authentication` answers `is_valid:true`)                   | `verifyLogin`                                                  | unit; e2e forged login                  |
+| ✓   | `claimed_id` is a Steam identity URL (`7656119` + 10 digits), and `identity` equals it        | `verifyLogin`                                                  | unit                                    |
+| ✓   | `return_to` is exactly our callback, with this browser's state                                | `verifyLogin`, callback route                                  | unit; e2e                               |
+| ✓   | `op_endpoint` is Steam's login endpoint                                                       | `verifyLogin`                                                  | unit                                    |
+| ✓   | The fields we rely on are covered by the signature                                            | `verifyLogin`                                                  | unit                                    |
+| ✓   | Each `openid.*` field appears once                                                            | `verifyLogin`                                                  | unit                                    |
+| ✓   | The nonce is under 5 minutes old; Steam refuses a login verified before                       | `verifyLogin`, Steam                                           | unit                                    |
+| ✓   | Login CSRF: a one-time state, HttpOnly, scoped to `/api/auth/steam`, 10 minutes               | `_state.ts`                                                    | e2e (cookie set; missing state refused) |
+| ✓   | Only our own origins build `return_to`; production needs `APP_ORIGIN` or Vercel's URLs        | `trustedOrigin`                                                | unit                                    |
+| ✓   | Signing in issues a new session token and deletes the old one                                 | `startSession`                                                 | e2e (old guest token dead)              |
+| ✓   | Signing out is a POST (Server Action)                                                         | `signOutAction`                                                | e2e                                     |
+| ✓   | Session cookie: HttpOnly, Secure in production, SameSite=Lax; only the token's hash is stored | `src/app/_lib/session.ts`, `src/lib/session`                   | M2 tests                                |
+| ✓   | The Steam API key stays on the server and out of git                                          | `getServerEnv`, `.gitignore`                                   | review; secret scan before each commit  |
+| ✓   | Every Steam response is validated with Zod; every call has a timeout                          | `schemas.ts`, `player.ts`                                      | unit, with fixtures                     |
+| ✓   | Avatars only from `https://*.steamstatic.com`                                                 | `safeAvatarUrl`                                                | unit                                    |
+| ✓   | We store no password and no Steam token: only the public SteamID64 and public profile data    | schema                                                         | review                                  |
+| ✓   | The person sees one of four plain errors; the exact reason only goes to the log               | `loginProblem`                                                 | unit                                    |
+| ✓   | No test-only login path exists in the app                                                     | [0031](../decisions/0031-testing-sign-in-seeded-sessions.md)   | review                                  |
+| ✓   | Our routes are rate-limited                                                                   | [0038](../decisions/0038-rate-limits-postgres-fixed-window.md) | unit, e2e                               |
+| ☐   | `APP_ORIGIN` is set on Vercel for production                                                  | Vercel settings                                                | your step                               |
 
 ## Verify it works
 
