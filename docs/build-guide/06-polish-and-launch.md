@@ -16,7 +16,8 @@ Milestone 6 lands as two pull requests ([ADR 0036](../decisions/0036-m6-two-prs-
 The second pull request, **launch**, adds:
 
 5. **The browser tests in CI**, each run on its own throwaway Neon branch.
-6. The README, the production address and the final docs (still to come).
+6. **The production address**: `https://wishdeck-app.vercel.app`.
+7. The README and the final docs (still to come).
 
 ## Concepts you need
 
@@ -147,6 +148,18 @@ Before the first CI run, the same command ran locally (`E2E_PRODUCTION=1 pnpm e2
 
 The first CI run ([#10](https://github.com/Gabe005/Wishdeck/pull/10)) passed: 37 tests in 2.9 minutes, and the speed test at **9.2 s** (5.1 s to the picks, 4.1 s from "Deal" to a swipeable card). Next to the database, the deal request's server share fell from 6.2 s to 1.5 s, which is the whole difference. The margin is 0.8 s, so the deal request's round trips stay the first thing to cut if it ever creeps over.
 
+## The production address
+
+Vercel gave the project `wishdeck-eight.vercel.app` when it was first deployed, because `wishdeck.vercel.app` belongs to someone else's app. The `-eight` reads as auto-generated, which it is, so Wishdeck claims a free name of its own ([ADR 0036](../decisions/0036-m6-two-prs-neon-branch-ci-throttled-speed-test.md), option 4A): **`https://wishdeck-app.vercel.app`**.
+
+Three settings on Vercel, all by hand (Project → Settings):
+
+1. **Domains → Add** `wishdeck-app.vercel.app`, connected to production.
+2. **Domains:** edit `wishdeck-eight.vercel.app` to **redirect** (308) to the new name, so old links keep working and every visitor ends up at the one address Steam sign-in trusts.
+3. **Environment Variables:** `APP_ORIGIN` = `https://wishdeck-app.vercel.app`, for Production, then redeploy.
+
+In the code, the address now has one more reader. A shared Gamer Type (`/t/<code>`) has a preview image, and chat apps need its full address, so the root layout sets `metadataBase` from `siteUrl()` (`src/lib/site-url.ts`): `APP_ORIGIN` first, then the production host Vercel sets itself. Before, a production build warned that it fell back to `http://localhost:3000`. `siteUrl` deliberately doesn't use `getServerEnv()`, because the layout is read at build time and the CI build has no `DATABASE_URL` to validate.
+
 ## Code walkthrough
 
 1. **`e2e/speed.spec.ts`.** The throttling, the two stretches, the server's share from `request.timing()`.
@@ -157,6 +170,7 @@ The first CI run ([#10](https://github.com/Gabe005/Wishdeck/pull/10)) passed: 37
 6. **`src/app/error.tsx`**, **`global-error.tsx`**, **`not-found.tsx`**, **`src/components/states/TableMessage.tsx`**, **`src/components/site/SiteFooter.tsx`.**
 7. **`src/components/site/Playmat.tsx`** and **`playmat.module.css`.** The felt layers, the mirrored corners, the seal's `textPath`, the props.
 8. **`.github/workflows/ci.yml`**, job `e2e`. The branch's name and expiry, the two connection strings (`db_url_pooled` for the app, `db_url` for migrations), and the delete step's `if: always()`.
+9. **`src/lib/site-url.ts`** and `metadataBase` in **`src/app/layout.tsx`.**
 
 ## Verify it works
 

@@ -114,7 +114,7 @@ These need your accounts, so they're yours to do. Put secrets into files yoursel
 **Done when:** each sample profile lands on its expected type in tests, and your own result makes you laugh at least once.
 **Docs:** `build-guide/05-gamer-type.md`.
 
-**Status (2026-12-14): first pull request merged; second in progress** ([ADR 0036](decisions/0036-m6-two-prs-neon-branch-ci-throttled-speed-test.md)). In: the polish (speed test, error and empty states, footer, playmat) and now a CI job that runs every browser test, the speed test included, on a production build against a throwaway Neon branch per run ([build guide 06](build-guide/06-polish-and-launch.md#the-browser-tests-in-ci)). From this PC the speed test still measures 12.2 s, 6.2 s of it waiting on a database 235 ms away; In CI, next to the database, it passes at **9.2 s**: the goal holds. Next: the README, the production address and the final docs.
+**Status (2026-12-14): first pull request merged; second in progress** ([ADR 0036](decisions/0036-m6-two-prs-neon-branch-ci-throttled-speed-test.md)). In: the polish (speed test, error and empty states, footer, playmat) and now a CI job that runs every browser test, the speed test included, on a production build against a throwaway Neon branch per run ([build guide 06](build-guide/06-polish-and-launch.md#the-browser-tests-in-ci)). From this PC the speed test still measures 12.2 s, 6.2 s of it waiting on a database 235 ms away; In CI, next to the database, it passes at **9.2 s**: the goal holds. Production address chosen: `https://wishdeck-app.vercel.app`. Next: the README and the final docs.
 
 ## M6: Polish + launch
 

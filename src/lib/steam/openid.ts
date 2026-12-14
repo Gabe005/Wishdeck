@@ -168,7 +168,7 @@ export function parseKeyValue(text: string): Map<string, string> {
 // ── Which origins may receive a login ────────────────────────────────────────────────
 
 export interface OriginEnv {
-  /** Our public address in production, e.g. https://wishdeck.vercel.app. */
+  /** Our public address in production, e.g. https://wishdeck-app.vercel.app. */
   APP_ORIGIN?: string;
   /** Set by Vercel itself (host names, no scheme). */
   VERCEL_PROJECT_PRODUCTION_URL?: string;
