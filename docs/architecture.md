@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** updated at the end of each milestone to match what was actually built. **Built so far:** M0 (app, database connection, CI, deploys), M1 (the catalog pipeline and its tables), M2 (the deck, guest sessions, the binder, onboarding), M3 (Sign in through Steam, the library and wishlist import), M4 (the recommender) and M5 (Gamer Type: the engine, stored results, the player card and share links). Polish and launch (M6) is still the plan. Anything that differs from the plan gets a decision record.
+> **Status:** updated at the end of each milestone to match what was actually built. **Built so far:** M0 (app, database connection, CI, deploys), M1 (the catalog pipeline and its tables), M2 (the deck, guest sessions, the binder, onboarding), M3 (Sign in through Steam, the library and wishlist import), M4 (the recommender) and M5 (Gamer Type: the engine, stored results, the player card and share links) and M6 (error and empty states, the speed work, browser tests in CI, the production address). This is the state at launch. Anything that differs from the plan gets a decision record.
 
 ## The system in one picture
 
@@ -18,11 +18,13 @@ flowchart LR
     AUTH[Steam sign-in]
   end
 
-  subgraph gha [GitHub Actions, nightly]
-    ING[Catalog ingestion]
+  subgraph gha [GitHub Actions]
+    ING[Catalog ingestion<br/>nightly]
+    CI[CI: checks + browser tests<br/>every push and pull request]
   end
 
   DB[(Neon Postgres)]
+  CIDB[(Neon branch<br/>one per CI run)]
   SAPI[Steam Web API<br/>player data]
   STORE[Steam store APIs<br/>GetAppList, GetItems, GetTagList]
   OID[Steam OpenID login]
@@ -38,6 +40,8 @@ flowchart LR
   APP -->|library + wishlist import| SAPI
   ING --> STORE
   ING --> DB
+  CI -->|copy, test, delete| CIDB
+  DB -.->|copy-on-write| CIDB
   UI -->|tap a card| SC
 ```
 
@@ -50,15 +54,16 @@ So when you swipe, nothing calls Steam at all. Cards come from our database, whi
 
 ## Components
 
-| Component         | Where it runs                                         | Job                                                            | Decision                                                                                                                                                                                    |
-| ----------------- | ----------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web app (UI)      | Browser                                               | Swipe deck, want-list binder, Gamer Type card                  | [0001](decisions/0001-platform-responsive-web.md), [0009](decisions/0009-visual-direction-collectible-card.md)                                                                              |
-| Next.js server    | Vercel functions                                      | Renders pages, serves the deck, records swipes, holds secrets  | [0002](decisions/0002-stack-nextjs-typescript.md)                                                                                                                                           |
-| Steam sign-in     | Next.js server                                        | OpenID 2.0 login, sessions, merging guest data into an account | [0004](decisions/0004-accounts-guest-first-steam-optional.md), [0025](decisions/0025-guest-merge-newest-swipe-wins.md)–[0028](decisions/0028-private-profiles-name-the-exact-setting.md)    |
-| Recommender       | Next.js server (in memory)                            | Ranks games for one user from tag vectors                      | [0006](decisions/0006-recommender-tag-vectors.md), [0032](decisions/0032-m4-recommender-in-typescript-weighted-sampling.md), [0033](decisions/0033-popularity-prior-and-hidden-gem-slot.md) |
-| Gamer Type engine | Next.js server                                        | Computes stats, picks an archetype, fills in the copy          | [0007](decisions/0007-gamer-type-handwritten-archetypes.md)                                                                                                                                 |
-| Catalog ingestion | GitHub Actions (`pnpm ingest`, also runnable locally) | Builds and refreshes the game catalog                          | [0005](decisions/0005-catalog-prebuilt-ingestion.md), [0014](decisions/0014-catalog-from-steam-getitems.md)                                                                                 |
-| Postgres          | Neon                                                  | The single source of truth for games, users, swipes            | [0008](decisions/0008-hosting-vercel-neon.md)                                                                                                                                               |
+| Component         | Where it runs                                         | Job                                                            | Decision                                                                                                                                                                                             |
+| ----------------- | ----------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web app (UI)      | Browser                                               | Swipe deck, want-list binder, Gamer Type card                  | [0001](decisions/0001-platform-responsive-web.md), [0009](decisions/0009-visual-direction-collectible-card.md)                                                                                       |
+| Next.js server    | Vercel functions                                      | Renders pages, serves the deck, records swipes, holds secrets  | [0002](decisions/0002-stack-nextjs-typescript.md)                                                                                                                                                    |
+| Steam sign-in     | Next.js server                                        | OpenID 2.0 login, sessions, merging guest data into an account | [0004](decisions/0004-accounts-guest-first-steam-optional.md), [0025](decisions/0025-guest-merge-newest-swipe-wins.md)–[0028](decisions/0028-private-profiles-name-the-exact-setting.md)             |
+| Recommender       | Next.js server (in memory)                            | Ranks games for one user from tag vectors                      | [0006](decisions/0006-recommender-tag-vectors.md), [0032](decisions/0032-m4-recommender-in-typescript-weighted-sampling.md), [0033](decisions/0033-popularity-prior-and-hidden-gem-slot.md)          |
+| Gamer Type engine | Next.js server                                        | Computes stats, picks an archetype, fills in the copy          | [0007](decisions/0007-gamer-type-handwritten-archetypes.md), [0034](decisions/0034-m5-gamer-type-scored-rules-stored-results.md), [0035](decisions/0035-player-card-page-and-provisional-on-view.md) |
+| Catalog ingestion | GitHub Actions (`pnpm ingest`, also runnable locally) | Builds and refreshes the game catalog                          | [0005](decisions/0005-catalog-prebuilt-ingestion.md), [0014](decisions/0014-catalog-from-steam-getitems.md)                                                                                          |
+| Postgres          | Neon                                                  | The single source of truth for games, users, swipes            | [0008](decisions/0008-hosting-vercel-neon.md)                                                                                                                                                        |
+| CI                | GitHub Actions                                        | Lint, types, unit tests, build; browser tests on a Neon branch | [0024](decisions/0024-browser-tests-playwright-axe.md), [0036](decisions/0036-m6-two-prs-neon-branch-ci-throttled-speed-test.md)                                                                     |
 
 ## Key flows
 
@@ -73,7 +78,7 @@ sequenceDiagram
   B->>S: GET / (with the session cookie, if any)
   S->>D: find the session by the token's hash
   opt First visit
-    S-->>B: the starter picks: 30 well-known games + search
+    S-->>B: the starter picks: 30 well-known games + search<br/>(cached for everyone; the recommender's catalog starts loading)
     B->>S: saveStarterPicksAction([3 games])
     S->>D: create the guest + session, save the picks
   end
@@ -90,7 +95,8 @@ sequenceDiagram
 
 - **No API routes for the deck.** The browser calls Server Actions (`src/app/actions.ts`), which Next.js turns into POST requests. Each one validates its input with Zod first.
 - **Optimistic UI:** the deck moves on before the server answers, so swiping never waits on the network. Pages rendered on the server, like the binder, must wait for saves still in flight; the Binder link does ([0021](decisions/0021-binder-and-per-card-steam-handoff.md)).
-- **A failed save is logged, not retried.** The swipe stays on screen but isn't stored. Retrying failed saves belongs to Milestone 6's error states.
+- **A failed save is undone, not hidden** (M6). If a swipe never reaches the server, the card comes back on top with its XP taken back and a "Not saved" notice. If more cards don't arrive, the deck says "No answer" and offers "Deal again"; if nothing is left to deal, "You've seen them all". All the dead ends are in [build guide 06](build-guide/06-polish-and-launch.md#loading-empty-and-error-states).
+- **The first visit is built for speed** (M6). The starter grid is cached for everyone, its art loads in two waves, and the recommender's catalog loads while the visitor chooses, so "Deal my deck" finds it in memory. A throttled browser test holds this under 10 seconds on a phone over Slow 4G.
 - **The recommender runs in the server's memory** ([0032](decisions/0032-m4-recommender-in-typescript-weighted-sampling.md)): the catalog's tag vectors are cached per server instance, your taste vector is rebuilt from your signals on every deal (one query), and every card carries the reason it was dealt. The math is in [build guide 04](build-guide/04-recommender.md).
 
 ### Signing in through Steam (built in M3)
@@ -146,6 +152,25 @@ flowchart TD
 
 - **Full scan** (`pnpm ingest full`, Sundays): every game on Steam. It saves a cursor after each batch, so a killed run resumes where it stopped.
 - **Nightly** (`pnpm ingest`, every day): only games Steam changed since the last run, plus a price and review refresh for every catalog game.
+
+## Deploying and testing
+
+```mermaid
+flowchart LR
+  PR[Push or pull request] --> CHK[check job:<br/>lint, format, types,<br/>unit tests, build]
+  PR --> E2E[e2e job]
+  E2E --> NB[create a Neon branch<br/>ci/run-id, expires in 2 h]
+  NB --> MIG[migrate it]
+  MIG --> PW[production build +<br/>every browser test,<br/>speed test included]
+  PW --> DEL[delete the branch,<br/>pass or fail]
+  PR --> VP[Vercel preview deploy]
+  MAIN[Merge to main] --> PROD[Vercel production:<br/>wishdeck-app.vercel.app]
+```
+
+- **Production** is `https://wishdeck-app.vercel.app`, a free Vercel name ([0036](decisions/0036-m6-two-prs-neon-branch-ci-throttled-speed-test.md)). The first address Vercel gave, `wishdeck-eight.vercel.app`, redirects there. `APP_ORIGIN` holds the address for two readers: Steam sign-in, which accepts logins only there, and `metadataBase`, which makes a shared card's preview image an absolute URL.
+- **Every pull request gets a Vercel preview** with its own URL. Sign-in works there too, because Vercel's own deployment URLs are on the allowlist.
+- **Browser tests in CI run against a copy of production**: a Neon branch made for the run, holding the real catalog, deleted at the end. Nothing a test writes reaches production, and two runs never share data. The job is skipped, not failed, when the repo has no Neon settings (a fork).
+- **The speed test is the launch gate.** It runs in CI because GitHub's runners and the database are both in the US East, so the server's share matches what Vercel sees. First run: 9.2 s.
 
 ## Data model
 
@@ -296,7 +321,9 @@ repo root
 │  │  ├─ api/                card details, health, auth/steam (sign-in)
 │  │  ├─ me/                 your Gamer Type player card (M5)
 │  │  └─ t/[code]/           a shared player card and its link preview (M5)
-│  ├─ components/            card/, deck/, binder/, onboarding/, account/, steam/, gamer-type/
+│  │  ├─ error.tsx, global-error.tsx, not-found.tsx   the error and 404 pages (M6)
+│  ├─ components/            card/, deck/, binder/, onboarding/, account/, steam/, gamer-type/,
+│  │                         site/ (playmat, footer), states/ (the shared dead-end message)
 │  └─ lib/
 │     ├─ steam/              typed Steam clients, OpenID verifier; opening a game
 │     ├─ catalog/            the ingest pipeline
@@ -308,12 +335,14 @@ repo root
 │     ├─ onboarding/         starter picks and game search
 │     ├─ recommender/        taste vectors, scoring, dealing, reasons, evaluation
 │     ├─ gamer-type/         features, archetype rules, copy, storing and sharing (M5)
+│     ├─ env.ts, site-url.ts validated environment; our public address
 │     └─ db/                 Drizzle schema and connection
 ├─ scripts/                  the catalog ingest command line
-├─ e2e/                      browser tests: Playwright + axe (ADR 0024)
+├─ e2e/                      browser tests: Playwright + axe (ADR 0024), the speed test
+├─ media/                    the script that makes the README's screenshots and GIF
 ├─ drizzle/                  SQL migrations
 ├─ docs/                     you are here
-└─ .github/workflows/        CI + nightly ingestion
+└─ .github/workflows/        CI (checks, browser tests on a Neon branch) + nightly ingestion
 ```
 
 The [code tour](code-tour.md) goes through each folder.
@@ -333,7 +362,7 @@ Unit tests (Vitest) sit **next to the file they test**: `src/lib/env.ts` is test
 - **Sessions** are a random 256-bit token in a cookie that JavaScript can't read (`HttpOnly`), only sent over HTTPS (`Secure`), with `SameSite=Lax` against cross-site request forgery. The database stores only the token's SHA-256 hash, so a leaked sessions table can't be used to log in (built in M2).
 - **Every Server Action validates its input** with Zod. Anyone can send the POST request behind one, not just our pages.
 - **Store text is rendered as text.** Steam descriptions contain HTML entities; we decode them and never inject raw HTML.
-- **Our own routes and actions will be rate-limited**, so a script can't burn through the free tiers. Not built yet: planned before launch (M6).
+- **Our own routes and actions are not rate-limited.** It was planned for M6 and not built. What exists: Steam refreshes are limited to one a minute per account, and both hosts are on free plans, which stop rather than bill when a quota runs out. A script hammering `swipeAction` could still use up the free quotas. It's the first item on the list after launch.
 
 ## Deliberately out of scope
 

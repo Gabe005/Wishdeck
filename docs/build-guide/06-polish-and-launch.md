@@ -18,7 +18,7 @@ The second pull request, **launch**, adds:
 5. **The browser tests in CI**, each run on its own throwaway Neon branch.
 6. **The production address**: `https://wishdeck-app.vercel.app`.
 7. **The README**, with screenshots and a demo GIF made by a script.
-8. The final docs (still to come).
+8. **The final docs**: the architecture refreshed, the code tour finished, a [glossary](../glossary.md) and [lessons learned](../lessons-learned.md).
 
 ## Concepts you need
 

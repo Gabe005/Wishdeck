@@ -209,7 +209,7 @@ Steam uses **OpenID 2.0**, an older standard than the OAuth used by "Sign in wit
 2. The user logs in on Steam's own page, and Steam redirects back to our callback with signed `openid.*` parameters (`openid.mode=id_res`).
 3. `openid.claimed_id` looks like `https://steamcommunity.com/openid/id/7656119XXXXXXXXXX`; the 17-digit number is the **SteamID64**.
 4. **Verify before trusting it.** POST every parameter back to `https://steamcommunity.com/openid/login` as a form, with `openid.mode` changed to `check_authentication`. **Verified:** the answer is `text/plain` in OpenID's key-value form, one `key:value` per line. A forged login got `is_valid:false`. Accept only `is_valid:true`.
-5. Our own checks on top ([ADR 0026](decisions/0026-openid-hand-rolled-verifier.md)): `openid.op_endpoint` is Steam's, `openid.return_to` is exactly our callback (including the one-time `state` we put in it), `claimed_id` and `identity` match the pattern above and each other, the response nonce is under 5 minutes old, and every one of those fields is in `openid.signed`.
+5. Our own checks on top ([ADR 0026](decisions/0026-steam-openid-hand-rolled-verifier.md)): `openid.op_endpoint` is Steam's, `openid.return_to` is exactly our callback (including the one-time `state` we put in it), `claimed_id` and `identity` match the pattern above and each other, the response nonce is under 5 minutes old, and every one of those fields is in `openid.signed`.
 
 ### `ISteamUser/GetPlayerSummaries/v2`
 
@@ -242,7 +242,7 @@ Steam uses **OpenID 2.0**, an older standard than the OAuth used by "Sign in wit
 
 ### Telling privacy settings apart
 
-What the import concludes from the four answers, and what we tell the person ([ADR 0028](decisions/0028-private-profiles-named-case.md)):
+What the import concludes from the four answers, and what we tell the person ([ADR 0028](decisions/0028-private-profiles-name-the-exact-setting.md)):
 
 | What Steam returned                                | Case            | We say                                                          |
 | -------------------------------------------------- | --------------- | --------------------------------------------------------------- |

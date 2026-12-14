@@ -1,6 +1,6 @@
 # Code tour
 
-> **Status:** started in Milestone 2, covering what's built so far (M0–M3). Each milestone adds its part; Milestone 6 finishes it.
+> **Status:** complete at launch (Milestone 6). It covers every folder as built in M0–M6.
 
 This page is a map: where things live, the rules behind the layout, and the path one request takes through the code. For _how_ each part was built, read the matching [build-guide chapter](README.md#reading-order).
 
@@ -11,8 +11,9 @@ src/
 ├─ app/            Routes (Next.js): pages, Server Actions, API routes
 ├─ components/     React components, grouped by screen
 └─ lib/            Plain TypeScript, one folder per job
-scripts/           Command-line tools (the catalog ingest)
-e2e/               Browser tests (Playwright + axe)
+scripts/           Command-line tools (the catalog ingest, recommender evaluation, samples)
+e2e/               Browser tests (Playwright + axe), and the speed test
+media/             The script that makes the README's screenshots and GIF
 drizzle/           SQL migrations, generated from src/lib/db/schema.ts
 docs/              You are here
 ```
@@ -38,7 +39,9 @@ docs/              You are here
 | `api/games/[appid]/details/route.ts`       | `GET`: a card's back (specs, media, latest patch), CDN-cacheable                                      |
 | `api/health/route.ts`                      | `GET`: is the database reachable?                                                                     |
 | `_lib/session.ts`                          | Reads and writes the session cookie, and replaces it at sign-in. The `_` keeps it out of routing.     |
-| `layout.tsx`, `fonts.ts`, `globals.css`    | The HTML shell, typefaces and design tokens                                                           |
+| `layout.tsx`, `fonts.ts`, `globals.css`    | The HTML shell (with the playmat and footer, and `metadataBase`), typefaces and design tokens         |
+| `error.tsx`, `global-error.tsx`            | "Misdeal": a page, or the layout itself, failed to render                                             |
+| `not-found.tsx`                            | "Not in this deck": the 404 page                                                                      |
 
 ## `src/components/`: what you see
 
@@ -51,6 +54,8 @@ docs/              You are here
 | `account/`    | `AccountHud` (Valve's button, or your avatar and its menu), `ImportScreen`, `privacy-help.ts` (the steps for each setting) |
 | `gamer-type/` | `PlayerCard` (the holo card, with pointer tilt), `ShareControls` (make, copy and take down a link)                         |
 | `steam/`      | `useOpenGame`: opens a game in the Steam app or on the website, and shows a notice if a tab was blocked                    |
+| `site/`       | `Playmat` (the navy tournament mat under every page), `SiteFooter` (attribution and the Valve disclaimer)                  |
+| `states/`     | `TableMessage`: every dead end (error, 404, "No answer", "You've seen them all") in one shape                              |
 | (root)        | `MotionPreference`: the ✦ toggle's state                                                                                   |
 
 ## `src/lib/`: the logic
@@ -71,7 +76,7 @@ docs/              You are here
 | `binder/`      | Loading the binder; sorting and paging it                                                                                                        | M2       |
 | `onboarding/`  | Starter choices, game search, saving picks                                                                                                       | M2       |
 | `sfx/`         | The nine synthesized sounds                                                                                                                      | M2       |
-| (root)         | `env.ts` (validated environment variables), `haptics.ts`, `motion-preference.ts`                                                                 | M0–M2    |
+| (root)         | `env.ts` (validated environment variables), `site-url.ts` (our public address), `haptics.ts`, `motion-preference.ts`                             | M0–M6    |
 
 ## One swipe, end to end
 
@@ -94,12 +99,13 @@ sequenceDiagram
   A-->>D: the real XP total and any new achievements
   D->>D: correct the XP bar, show achievement toasts
   Note over D: with 4 cards left, moreCardsAction deals 10 more
+  Note over D,A: if the save fails: unswipe puts the card back on top,<br/>takes the XP back and shows "Not saved"
 ```
 
 The files, in that order:
 
 1. `src/components/deck/StackCard.tsx`: `onDragEnd` decides want, pass or flip.
-2. `src/components/deck/Deck.tsx`: removes the card at once (optimistic), calls the action, and tracks the save.
+2. `src/components/deck/Deck.tsx`: removes the card at once (optimistic), calls the action, and tracks the save. If it fails, `unswipe` undoes it on screen.
 3. `src/app/actions.ts`: `swipeAction`.
 4. `src/app/_lib/session.ts`: `requireUserId`, which creates the guest if there's no session yet.
 5. `src/lib/deck/swipes.ts`: `recordSwipe`.
@@ -120,3 +126,7 @@ The files, in that order:
 | What a login must pass                | `verifyLogin` in `src/lib/steam/openid.ts` (and its tests) |
 | What happens to guest data at sign-in | `planMerge` in `src/lib/account/merge.ts`                  |
 | The advice for a private profile      | `src/components/account/privacy-help.ts`                   |
+| An error or empty message             | `src/components/states/TableMessage.tsx` and its callers   |
+| The 10-second budget, or throttling   | `e2e/speed.spec.ts`                                        |
+| What CI runs                          | `.github/workflows/ci.yml`                                 |
+| The README's pictures                 | `media/readme.spec.ts`, then `pnpm readme:media`           |
