@@ -143,7 +143,9 @@ The job needs two settings on GitHub, which only the repo owner can add (**Setti
 
 Without `NEON_PROJECT_ID` the job is **skipped**, not failed (`if: vars.NEON_PROJECT_ID != ''`), so a fork or a fresh clone still gets a green check from the first job. It's a variable rather than a secret on purpose: a job-level `if` can read variables but not secrets, and a project id isn't secret.
 
-Before the first CI run, the same command ran locally (`E2E_PRODUCTION=1 pnpm e2e`): 36 tests passed on both projects, and the speed test failed as it does from this PC, at 12.2 s (5.2 s to the picks, 7.0 s from "Deal" to a swipeable card, 6.2 s of it the server). If CI also misses 10 seconds, the deal request's round trips are the next thing to cut.
+Before the first CI run, the same command ran locally (`E2E_PRODUCTION=1 pnpm e2e`): 36 tests passed on both projects, and the speed test failed as it does from this PC, at 12.2 s (5.2 s to the picks, 7.0 s from "Deal" to a swipeable card, 6.2 s of it the server).
+
+The first CI run ([#10](https://github.com/Gabe005/Wishdeck/pull/10)) passed: 37 tests in 2.9 minutes, and the speed test at **9.2 s** (5.1 s to the picks, 4.1 s from "Deal" to a swipeable card). Next to the database, the deal request's server share fell from 6.2 s to 1.5 s, which is the whole difference. The margin is 0.8 s, so the deal request's round trips stay the first thing to cut if it ever creeps over.
 
 ## Code walkthrough
 
