@@ -78,7 +78,7 @@ sequenceDiagram
   B->>S: GET / (with the session cookie, if any)
   S->>D: find the session by the token's hash
   opt First visit
-    S-->>B: the starter picks: 30 well-known games + search<br/>(cached for everyone; the recommender's catalog starts loading)
+    S-->>B: the starter picks: 30 well-known games + search<br/>(cached for everyone, and the recommender's catalog starts loading)
     B->>S: saveStarterPicksAction([3 games])
     S->>D: create the guest + session, save the picks
   end
@@ -115,7 +115,7 @@ sequenceDiagram
   B->>C: you log in on steamcommunity.com (we never see your password)
   C-->>B: redirect back with signed openid.* fields
   B->>S: GET /api/auth/steam/callback?state=…&openid.*
-  S->>S: take the state cookie (once); local checks:<br/>return_to, claimed_id, signed fields, nonce age
+  S->>S: take the state cookie (once), then local checks:<br/>return_to, claimed_id, signed fields, nonce age
   S->>C: check_authentication: is this signature genuine?
   C-->>S: is_valid:true
   S->>D: one transaction: claim or merge the guest
@@ -124,7 +124,7 @@ sequenceDiagram
   B->>S: importFromSteamAction()
   S->>A: GetPlayerSummaries, GetOwnedGames, GetWishlistItemCount (+ GetWishlist)
   A-->>S: profile, library + playtime, wishlist
-  S->>D: replace owned_games + steam_wishlist; "Sent" cards become "On Steam"
+  S->>D: replace owned_games + steam_wishlist, and "Sent" cards become "On Steam"
   S-->>B: what was read, what changes in the deck, any privacy fix
 ```
 
