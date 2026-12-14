@@ -45,7 +45,7 @@ These are sensible defaults rather than big decisions. Each can be swapped befor
 ## Consequences
 
 - One `package.json`, one deploy, one language to learn deeply.
-- Logic that doesn't need React (`src/lib/`) stays framework-free, so the ingestion script and the tests can use it directly ([architecture](../architecture.md#planned-code-layout)).
+- Logic that doesn't need React (`src/lib/`) stays framework-free, so the ingestion script and the tests can use it directly ([architecture](../architecture.md#code-layout)).
 - If the recommender ever outgrows TypeScript, it can become a separate Python service without the UI changing.
 
 ## Revisit if

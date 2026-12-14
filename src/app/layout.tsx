@@ -2,10 +2,16 @@ import type { Metadata, Viewport } from "next";
 import { MotionPreference } from "@/components/MotionPreference";
 import { Playmat } from "@/components/site/Playmat";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { siteUrl } from "@/lib/site-url";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  // Makes the share image's address absolute (/t/[code]/opengraph-image).
+  metadataBase: siteUrl({
+    APP_ORIGIN: process.env.APP_ORIGIN,
+    VERCEL_PROJECT_PRODUCTION_URL: process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  }),
   title: "Wishdeck",
   description: "Swipe through Steam games like a deck of cards.",
 };

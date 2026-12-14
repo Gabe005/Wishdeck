@@ -48,7 +48,7 @@ sequenceDiagram
   B->>C: you log in on steamcommunity.com (we never see your password)
   C-->>B: redirect back with signed openid.* fields
   B->>S: GET /api/auth/steam/callback?state=…&openid.*
-  S->>S: take the state cookie (once); local checks:<br/>return_to, claimed_id, signed fields, nonce age
+  S->>S: take the state cookie (once), then local checks:<br/>return_to, claimed_id, signed fields, nonce age
   S->>C: check_authentication: is this signature genuine?
   C-->>S: is_valid:true
   S->>D: one transaction: claim or merge the guest
@@ -57,7 +57,7 @@ sequenceDiagram
   B->>S: importFromSteamAction()
   S->>A: GetPlayerSummaries, GetOwnedGames, GetWishlistItemCount (+ GetWishlist)
   A-->>S: profile, library + playtime, wishlist
-  S->>D: replace owned_games + steam_wishlist; "Sent" cards become "On Steam"
+  S->>D: replace owned_games + steam_wishlist, and "Sent" cards become "On Steam"
   S-->>B: what was read, what changes in the deck, any privacy fix
 ```
 
@@ -159,7 +159,7 @@ Each item says where it's enforced and what tests it.
 | ✓   | We store no password and no Steam token: only the public SteamID64 and public profile data    | schema                                                       | review                                  |
 | ✓   | The person sees one of four plain errors; the exact reason only goes to the log               | `loginProblem`                                               | unit                                    |
 | ✓   | No test-only login path exists in the app                                                     | [0031](../decisions/0031-testing-sign-in-seeded-sessions.md) | review                                  |
-| ☐   | Our routes are rate-limited                                                                   | Milestone 6                                                  | not built                               |
+| ☐   | Our routes are rate-limited                                                                   | After launch                                                 | not built                               |
 | ☐   | `APP_ORIGIN` is set on Vercel for production                                                  | Vercel settings                                              | your step                               |
 
 ## Verify it works

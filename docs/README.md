@@ -18,19 +18,12 @@ These docs have two readers. One is **you**, building and maintaining the app. T
    - [04. The recommender](build-guide/04-recommender.md)
    - [05. Gamer Type](build-guide/05-gamer-type.md)
    - [06. Polish and launch](build-guide/06-polish-and-launch.md)
+8. [Glossary](glossary.md): every term the app and these docs use, in plain words.
+9. [Lessons learned](lessons-learned.md): what building it taught, with the evidence, and what's left.
 
-## What exists now, and what comes later
+## Status
 
-| Doc                          | Status                                                                  |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| Roadmap                      | Written                                                                 |
-| Architecture                 | M0–M5 parts built and current; M6 (polish and launch) is still the plan |
-| Steam data sources           | Catalog and store-page endpoints verified; player endpoints in M3       |
-| Decision records 0001–0037   | Written                                                                 |
-| Build guide chapters         | 00 to 06; 06 grows with the second M6 pull request                      |
-| Design system (`design.md`)  | Written in Milestone 2                                                  |
-| Code tour                    | Started: covers M0–M2; finished in Milestone 6                          |
-| Glossary and lessons learned | Grow over time; finished in Milestone 6                                 |
+Complete at launch (Milestone 6, December 2026). Every page describes what was actually built; anything still missing is named in [lessons learned](lessons-learned.md#whats-left-honestly).
 
 ## Conventions
 

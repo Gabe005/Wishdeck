@@ -13,7 +13,12 @@ Milestone 6 lands as two pull requests ([ADR 0036](../decisions/0036-m6-two-prs-
 3. **Loading, empty and error states**: the error and 404 pages, and the deck's three silent failures.
 4. **The footer**: attribution and the Valve disclaimer on every page.
 
-The second pull request (browser tests in CI on a throwaway Neon branch, the README, the production address, the final docs) adds its own sections here.
+The second pull request, **launch**, adds:
+
+5. **The browser tests in CI**, each run on its own throwaway Neon branch.
+6. **The production address**: `https://wishdeck-app.vercel.app`.
+7. **The README**, with screenshots and a demo GIF made by a script.
+8. **The final docs**: the architecture refreshed, the code tour finished, a [glossary](../glossary.md) and [lessons learned](../lessons-learned.md).
 
 ## Concepts you need
 
@@ -120,6 +125,53 @@ Two things to know when changing it. It's `position: fixed` with `z-index: 0`, p
 
 Making the pages transparent had a side effect worth knowing: axe started failing the deck's zone labels ("Deck", "Play zone", "Binder") at 3.8:1. They were just as faint before, but axe can't measure text over a background _image_, so it had marked them "needs review" and moved on. Over a plain body color it could measure them. They're now chalk at 66% (6.6:1).
 
+## The browser tests in CI
+
+Until now the browser tests ran only when someone remembered `pnpm e2e`. CI now has a second job, `e2e` in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), next to the lint-typecheck-test-build job:
+
+1. Install Chromium (both test projects, Pixel 7 and Desktop Chrome, run in it).
+2. **Create a Neon branch** named `ci/run-<run id>-<attempt>` with `neondatabase/create-branch-action`. A branch is a copy-on-write copy of production: the real 8,000-game catalog, ready in seconds, and nothing the tests write reaches production.
+3. `pnpm db:migrate` against it, so a pull request that adds a migration is tested with it.
+4. `E2E_PRODUCTION=1 pnpm e2e`: build, start on port 3100, run every browser test, the speed test included. GitHub's runners and the database are both in the US East, so the server's share of the speed test is close to what Vercel sees: this is the fair 10-second gate.
+5. On failure, upload `test-results/` (Playwright traces) as a build artifact.
+6. **Delete the branch**, whatever happened. If that step never runs (a cancelled run), the branch was created with an expiry two hours out and Neon deletes it anyway.
+
+The job needs two settings on GitHub, which only the repo owner can add (**Settings → Secrets and variables → Actions**):
+
+| Name              | Kind     | Where it comes from                                                                |
+| ----------------- | -------- | ---------------------------------------------------------------------------------- |
+| `NEON_API_KEY`    | Secret   | Neon console → account or organization settings → API keys → create one            |
+| `NEON_PROJECT_ID` | Variable | Neon console → the project → Settings → General → Project ID (e.g. `wild-sun-123`) |
+
+Without `NEON_PROJECT_ID` the job is **skipped**, not failed (`if: vars.NEON_PROJECT_ID != ''`), so a fork or a fresh clone still gets a green check from the first job. It's a variable rather than a secret on purpose: a job-level `if` can read variables but not secrets, and a project id isn't secret.
+
+Before the first CI run, the same command ran locally (`E2E_PRODUCTION=1 pnpm e2e`): 36 tests passed on both projects, and the speed test failed as it does from this PC, at 12.2 s (5.2 s to the picks, 7.0 s from "Deal" to a swipeable card, 6.2 s of it the server).
+
+The first CI run ([#10](https://github.com/Gabe005/Wishdeck/pull/10)) passed: 37 tests in 2.9 minutes, and the speed test at **9.2 s** (5.1 s to the picks, 4.1 s from "Deal" to a swipeable card). Next to the database, the deal request's server share fell from 6.2 s to 1.5 s, which is the whole difference. The margin is 0.8 s, so the deal request's round trips stay the first thing to cut if it ever creeps over.
+
+## The production address
+
+Vercel gave the project `wishdeck-eight.vercel.app` when it was first deployed, because `wishdeck.vercel.app` belongs to someone else's app. The `-eight` reads as auto-generated, which it is, so Wishdeck claims a free name of its own ([ADR 0036](../decisions/0036-m6-two-prs-neon-branch-ci-throttled-speed-test.md), option 4A): **`https://wishdeck-app.vercel.app`**.
+
+Three settings on Vercel, all by hand (Project → Settings):
+
+1. **Domains → Add** `wishdeck-app.vercel.app`, connected to production.
+2. **Domains:** edit `wishdeck-eight.vercel.app` to **redirect** (308) to the new name, so old links keep working and every visitor ends up at the one address Steam sign-in trusts.
+3. **Environment Variables:** `APP_ORIGIN` = `https://wishdeck-app.vercel.app`, for Production, then redeploy.
+
+In the code, the address now has one more reader. A shared Gamer Type (`/t/<code>`) has a preview image, and chat apps need its full address, so the root layout sets `metadataBase` from `siteUrl()` (`src/lib/site-url.ts`): `APP_ORIGIN` first, then the production host Vercel sets itself. Before, a production build warned that it fell back to `http://localhost:3000`. `siteUrl` deliberately doesn't use `getServerEnv()`, because the layout is read at build time and the CI build has no `DATABASE_URL` to validate.
+
+## The README's pictures
+
+The README shows the app instead of describing it: a demo GIF and six stills. They're made by a script, `pnpm readme:media` (`media/readme.spec.ts`, through `playwright.media.config.ts`), so they can be re-made in a few minutes after any UI change, instead of going stale:
+
+- It's a Playwright test file, but in its own folder (`media/`), so `pnpm e2e` and CI never run it. It drives a Pixel 7-sized browser on a local production build.
+- **The stranger's first minute:** pick three games (the third from search), deal, flip a card, swipe, open the binder. Playwright records it as a video; `ffmpeg` (which must be installed) cuts the page loading off the start and turns it into a looping GIF at 8 frames a second, 260 px wide, with a palette made for the clip. About 4 MB for 27 seconds.
+- **The player card:** a fake Steam user (the same trick as the browser tests, [ADR 0031](../decisions/0031-testing-sign-in-seeded-sessions.md)) with a library of real catalog games, mostly turn-based strategy. Then Share, and the link's preview image is saved too.
+- Stills wait until every image _on screen_ has loaded. Off-screen lazy images (the gallery on a card's back) never load, so waiting for all of them hangs.
+- The card's back is taken before the first Want: the "First pick" achievement toast would cover it.
+- Everything it creates in the database is deleted at the end.
+
 ## Code walkthrough
 
 1. **`e2e/speed.spec.ts`.** The throttling, the two stretches, the server's share from `request.timing()`.
@@ -129,6 +181,9 @@ Making the pages transparent had a side effect worth knowing: axe started failin
 5. **`src/components/deck/Deck.tsx`.** `Supply` (`ok`, `failed`, `exhausted`), `unswipe`, and `pushToast` with its two kinds.
 6. **`src/app/error.tsx`**, **`global-error.tsx`**, **`not-found.tsx`**, **`src/components/states/TableMessage.tsx`**, **`src/components/site/SiteFooter.tsx`.**
 7. **`src/components/site/Playmat.tsx`** and **`playmat.module.css`.** The felt layers, the mirrored corners, the seal's `textPath`, the props.
+8. **`.github/workflows/ci.yml`**, job `e2e`. The branch's name and expiry, the two connection strings (`db_url_pooled` for the app, `db_url` for migrations), and the delete step's `if: always()`.
+9. **`src/lib/site-url.ts`** and `metadataBase` in **`src/app/layout.tsx`.**
+10. **`media/readme.spec.ts`.** `artLoaded` (on-screen only), `swipe` (a mouse drag), and the ffmpeg filter that makes the GIF.
 
 ## Verify it works
 
@@ -151,7 +206,7 @@ By hand: open `/no-such-page`; and with the dev server stopped mid-deck, swipe u
 | The sign-in route tests got 400 against a production build      | Production refuses logins at any origin but `APP_ORIGIN`, and the test server had none                              | `makeConfig` sets `APP_ORIGIN` for the server it starts                   |
 | "Unstable value `Date.now()` while prerendering" on `/t/[code]` | The shared card's metadata queried the database before declaring itself per-request                                 | `await connection()` first in `generateMetadata`                          |
 | A failed swipe insert in the test server's log                  | A test ended right after "Want" and deleted its guest while the swipe was still saving                              | The test waits for the network to go quiet first                          |
-| `pnpm e2e:speed` with `E2E_BASE_URL=` (empty) crashed           | `??` keeps an empty string                                                                                          | `                                                                         |     | ` in the config |
+| `pnpm e2e:speed` with `E2E_BASE_URL=` (empty) crashed           | `??` keeps an empty string                                                                                          | `\|\|` in the config, which treats it as unset                            |
 
 ## Interview talking points
 

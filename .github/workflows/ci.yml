@@ -36,3 +36,75 @@ jobs:
       # The build doesn't touch the database (the health check runs per request),
       # so CI needs no secrets.
       - run: pnpm build
+
+  # The browser tests (Playwright + axe), including the "under 10 seconds on a phone over
+  # 4G" speed test, against a production build. They write to the database, so each run
+  # gets its own copy-on-write Neon branch of the real catalog and deletes it at the end
+  # (ADR 0036). Needs two settings on GitHub: the NEON_API_KEY secret and the
+  # NEON_PROJECT_ID variable. Without them (a fork, say) the job is skipped, not failed.
+  e2e:
+    if: vars.NEON_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BRANCH_NAME: ci/run-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # Only Chromium: both test projects (Pixel 7, Desktop Chrome) run in it.
+      - run: pnpm exec playwright install --with-deps chromium
+
+      # A safety net: if the delete step below never runs (a cancelled run), Neon removes
+      # the branch itself two hours later.
+      - name: Work out when the branch expires
+        id: expiry
+        run: echo "at=$(date -u -d '+2 hours' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Create a Neon branch for this run
+        id: neon
+        uses: neondatabase/create-branch-action@v6
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch_name: ${{ env.BRANCH_NAME }}
+          database: neondb
+          role: neondb_owner
+          expires_at: ${{ steps.expiry.outputs.at }}
+
+      # The branch copies production, so this applies only the migrations this change adds.
+      - name: Apply database migrations
+        run: pnpm db:migrate
+        env:
+          DATABASE_URL: ${{ steps.neon.outputs.db_url_pooled }}
+          DATABASE_URL_UNPOOLED: ${{ steps.neon.outputs.db_url }}
+
+      # E2E_PRODUCTION=1: build, start on port 3100, and include the speed test.
+      - name: Browser tests
+        run: pnpm e2e
+        env:
+          E2E_PRODUCTION: "1"
+          DATABASE_URL: ${{ steps.neon.outputs.db_url_pooled }}
+          DATABASE_URL_UNPOOLED: ${{ steps.neon.outputs.db_url }}
+
+      # Traces of failed tests: open with `pnpm exec playwright show-trace <file>`.
+      - name: Keep traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
+
+      - name: Delete the Neon branch
+        if: always() && steps.neon.outputs.branch_id != ''
+        uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch: ${{ steps.neon.outputs.branch_id }}
