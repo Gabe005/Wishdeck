@@ -39,13 +39,24 @@
   justify-content: flex-end;
 }
 
-/* On phones the HUD fills its row, so the account gets its own line under it, at the
-   right like on wider screens: Valve's button is 180px wide, and the chip's menu opens
-   leftwards from the right edge, so it stays on screen. */
+/* On phones the HUD takes two rows, never three, so the playmat and cards sit higher.
+   The account stays at the right edge either way: the chip's menu opens leftwards from
+   there. Signed in, the wordmark has the top row, and the avatar chip (just the picture
+   there) shares the next with the level and buttons. Signed out, Valve's button is 180px
+   wide and is kept at that size (ADR 0030), which doesn't fit beside the level and
+   buttons, so it moves up beside the wordmark and they take the second row. */
 @media (max-width: 600px) {
-  .accountSlot {
-    order: 3;
+  .bar:has(.accountSlot[data-signed-in="true"]) .wordmark {
     flex-basis: 100%;
+  }
+
+  .bar:has(.accountSlot[data-signed-in="false"]) .hud {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .accountSlot {
+    margin-left: auto;
   }
 }
 

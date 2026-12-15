@@ -460,6 +460,7 @@ export function Deck({ initialCards, initialWantCount, initialXp, account }: Dec
                 <motion.span
                   key={xpGain.key}
                   className={styles.xpFloat}
+                  data-xp-float
                   initial={{ opacity: 1, y: 8 }}
                   animate={{ opacity: 0, y: -22 }}
                   transition={{ duration: 0.9, ease: "easeOut" }}

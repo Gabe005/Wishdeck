@@ -72,6 +72,13 @@ test("a swipe over the limit says slow down and the card comes back", async ({ p
   await expect.poll(() => topCardName(page)).toBe(wanted);
   await expect(page.getByRole("link", { name: "Binder: 0 games" })).toBeVisible();
   await settled(page, "[data-top] article"); // the card has finished coming back
+  // The "+3 XP" float from the want fades out over 0.9s; half faded, axe measures it
+  // as low contrast (seen in CI on the phone).
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll("[data-xp-float]")].every(
+      (float) => getComputedStyle(float).opacity === "0",
+    ),
+  );
   await audit(page);
 });
 
