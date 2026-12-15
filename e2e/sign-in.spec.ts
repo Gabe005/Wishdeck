@@ -105,7 +105,15 @@ test("guest swipes survive signing in to an existing account", async ({
     await expect.poll(() => topCardName(page)).not.toBe(wanted);
     wanted = await topCardName(page);
   }
+  // The binder count goes up before the swipe is saved, so wait for the save itself:
+  // signing in while it's still in flight would merge a guest that doesn't have it yet.
+  const saved = page.waitForResponse(
+    (r) =>
+      Boolean(r.request().headers()["next-action"]) &&
+      (r.request().postData() ?? "").includes('"want"'),
+  );
   await page.getByRole("button", { name: "Want", exact: true }).click();
+  await saved;
   await expect(page.getByRole("link", { name: "Binder: 1 game" })).toBeVisible();
 
   const guestToken = (await context.cookies(baseURL)).find((c) => c.name === "wd_session")!.value;
